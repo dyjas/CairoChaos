@@ -17,6 +17,8 @@
 
 # Memory Profiler generated files
 # MemoryCaptures can get excessive in size
+Assets/Captures/
+Assets/Captures.meta
 # They also could contain extremely sensitive data
 /[Mm]emory[Cc]aptures/
 
