@@ -336,8 +336,13 @@ namespace LostPassenger.Roguelike
                 if (dashText != null && director.peter != null)
                 {
                     float cd = director.peter.DashCooldownRemaining;
-                    dashText.text = cd <= 0.01f ? "SPACE: DASH READY!" : $"DASH: {cd:0.0}s";
-                    dashText.color = cd <= 0.01f ? Palette.PropTealLight : Palette.MutedText;
+                    string dashState = cd <= 0.01f ? "SHIFT: DASH" : $"DASH {cd:0.0}s";
+                    dashText.text = director.peter.IsGrounded
+                        ? $"SPACE: JUMP  •  {dashState}  •  E: CAM"
+                        : $"C / CLICK: SLAM BONK!  •  {dashState}";
+                    dashText.color = director.peter.IsGrounded
+                        ? (cd <= 0.01f ? Palette.PropTealLight : Palette.MutedText)
+                        : Palette.AccentGold;
                 }
                 if (paranoiaOverlay != null)
                 {

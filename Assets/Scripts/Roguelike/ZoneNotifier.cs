@@ -50,6 +50,10 @@ namespace LostPassenger.Roguelike
             {
                 currentZone = z;
                 dir.NotifyBanner(z, c);
+                if (z == "THE PYRAMID PLATEAU")
+                    GroupChatUI.Send("CASPER", "they said we can only get here by camel (lie)", Palette.AccentGold, "zone_pyr");
+                else if (z == "PALM OASIS & DUNES")
+                    GroupChatUI.Send("YOU", "watch out for the oasis hustlers!!", Palette.PropTealLight, "zone_oasis");
             }
         }
     }

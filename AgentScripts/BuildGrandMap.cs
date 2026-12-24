@@ -49,11 +49,13 @@ public static class BuildGrandMap
         BuildOasisZones(env.transform);
         BuildInteractiveShrines(env.transform);
         BuildBoostPads(env.transform);
+        BuildBouncyAwnings(env.transform);
         BuildBreakables(env.transform);
 
         var peterRoot = BuildPeter(inputAsset, out ArenaPlayer peter, out OrbitingBagWeapon bagW, out CigarAuraWeapon cigarW, out PerfumePulseWeapon perfW, out AutoThrowWeapon throwW, out LightningStrikeWeapon lightW);
         peterRoot.transform.position = new Vector3(0f, 0.02f, 2f);
         camRig.target = peterRoot.transform;
+        camRig.inputActions = inputAsset;
 
         // Systems
         var sys = new GameObject("ArenaSystems");
@@ -699,6 +701,42 @@ public static class BuildGrandMap
         }
     }
 
+    private static void BuildBouncyAwnings(Transform parent)
+    {
+        var aw = new GameObject("BouncyAwnings");
+        aw.transform.SetParent(parent, false);
+        Vector3[] spots =
+        {
+            new Vector3(-7f, 0f, -8f),    // Bazaar SW
+            new Vector3(7f, 0f, -8f),     // Bazaar SE
+            new Vector3(-11f, 0f, 8f),    // Bazaar NW
+            new Vector3(11f, 0f, 8f),     // Bazaar NE
+            new Vector3(0f, 0f, 13f),     // Pyramid Ramp Launch!
+            new Vector3(-26f, 0f, 0f),    // West Oasis Launch
+            new Vector3(26f, 0f, 0f),     // East Oasis Launch
+            new Vector3(0f, 1.6f, 29f),   // Plateau Boss Arena!
+        };
+        Material[] tops = { mOrange, mTealGlow, mGold, mRed };
+        for (int i = 0; i < spots.Length; i++)
+        {
+            var g = new GameObject($"BouncyAwning_{i}");
+            g.transform.SetParent(aw.transform, false);
+            g.transform.position = spots[i];
+            var baseMat = tops[i % tops.Length];
+            Box("Leg1", g.transform, new Vector3(-1.4f, 0.45f, -1.0f), new Vector3(0.22f, 0.9f, 0.22f), mTrim);
+            Box("Leg2", g.transform, new Vector3(1.4f, 0.45f, -1.0f), new Vector3(0.22f, 0.9f, 0.22f), mTrim);
+            Box("Leg3", g.transform, new Vector3(-1.4f, 0.45f, 1.0f), new Vector3(0.22f, 0.9f, 0.22f), mTrim);
+            Box("Leg4", g.transform, new Vector3(1.4f, 0.45f, 1.0f), new Vector3(0.22f, 0.9f, 0.22f), mTrim);
+            // Striped bouncy fabric cushion!
+            Box("CanopyBase", g.transform, new Vector3(0f, 0.95f, 0f), new Vector3(3.4f, 0.26f, 2.5f), baseMat);
+            Box("Stripe1", g.transform, new Vector3(-0.9f, 1.09f, 0f), new Vector3(0.55f, 0.06f, 2.54f), mWhite);
+            Box("Stripe2", g.transform, new Vector3(0.9f, 1.09f, 0f), new Vector3(0.55f, 0.06f, 2.54f), mWhite);
+            var ba = g.AddComponent<BouncyAwning>();
+            ba.bounceRadius = 2.4f;
+            ba.bounceHeightVelocity = 17.5f;
+        }
+    }
+
     private static void BuildBreakables(Transform parent)
     {
         var br = new GameObject("Breakables");
@@ -1156,7 +1194,7 @@ public static class BuildGrandMap
         ui.playButton = Btn("PlayRunBtn", title, "PLAY RUN", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), new Vector2(-175f, 0f), new Vector2(310f, 84f), 32f);
         ui.openShopButton = Btn("OpenShopBtn", title, "2 ZILLA SHOP", Palette.PropTeal, Palette.LightText, new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), new Vector2(175f, 0f), new Vector2(310f, 84f), 28f);
         var pBg = Panel("PromptBg", title, Palette.WithAlpha(Palette.ShadowDark, 0.78f), new Vector2(0.18f, 0.09f), new Vector2(0.82f, 0.16f), Vector2.zero, Vector2.zero, false);
-        ui.promptText = Txt("Prompt", pBg, "CLAIM 6 SHRINES  •  SMASH URNS  •  HIT BOOST PADS  •  BONK BOSSES", 19f, Palette.LightText, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        ui.promptText = Txt("Prompt", pBg, "SPACE: JUMP  •  C: BONK SLAM  •  SHIFT: DASH  •  E: HERO CAM", 19f, Palette.LightText, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
         // --- META SHOP ---
         var shop = Panel("MetaShopPanel", safe.transform, Palette.WithAlpha(Palette.ShadowDark, 0.78f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -1265,8 +1303,28 @@ public static class BuildGrandMap
         var relBg = Panel("RelicsBg", hud, Palette.WithAlpha(Palette.PanelDark, 0.85f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-580f, 28f), new Vector2(-28f, 76f), false);
         ui.relicsText = Txt("Relics", relBg, "DMG x1.0  CRIT 8%  SHRINES:6", 19f, Palette.AccentGold, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-        var dashBg = Panel("DashBg", hud, Palette.WithAlpha(Palette.PanelDark, 0.85f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 128f), new Vector2(310f, 170f), false);
-        ui.dashText = Txt("DashTxt", dashBg, "SPACE: DASH READY!", 18f, Palette.PropTealLight, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var dashBg = Panel("DashBg", hud, Palette.WithAlpha(Palette.PanelDark, 0.85f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 128f), new Vector2(490f, 168f), false);
+        ui.dashText = Txt("DashTxt", dashBg, "SPACE: JUMP  •  SHIFT: DASH  •  E: CAM", 17f, Palette.PropTealLight, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        // Live Messenger Group Chat popup ("CAIRO BOYS GC")
+        var chatRoot = Panel("GroupChatBubble", hud, Palette.WithAlpha(Palette.PanelDark, 0.94f),
+            new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 192f), new Vector2(416f, 286f), false);
+        Panel("ChatAccent", chatRoot, Palette.Hex("#0084FF"), new Vector2(0f, 0.92f), Vector2.one, Vector2.zero, Vector2.zero, false);
+        var gcHdr = Txt("ChatHdr", chatRoot, "CAIRO BOYS GC  •  NOW", 12f, Palette.MutedText, TextAlignmentOptions.Left,
+            new Vector2(0.05f, 0.68f), new Vector2(0.95f, 0.90f), Vector2.zero, Vector2.zero);
+        var dot = Panel("ChatAvatar", chatRoot, Palette.PropTealLight, new Vector2(0.04f, 0.24f), new Vector2(0.11f, 0.60f), Vector2.zero, Vector2.zero, false);
+        var sndTxt = Txt("ChatSender", chatRoot, "PETER", 15f, Palette.AccentGold, TextAlignmentOptions.Left,
+            new Vector2(0.14f, 0.42f), new Vector2(0.96f, 0.68f), Vector2.zero, Vector2.zero);
+        var msgTxt = Txt("ChatMsg", chatRoot, "which gate to go to?", 16f, Palette.LightText, TextAlignmentOptions.Left,
+            new Vector2(0.14f, 0.08f), new Vector2(0.96f, 0.46f), Vector2.zero, Vector2.zero);
+        msgTxt.textWrappingMode = TextWrappingModes.Normal;
+        var gc = hud.gameObject.AddComponent<GroupChatUI>();
+        gc.bubbleRoot = chatRoot;
+        gc.avatarDot = dot.GetComponent<Image>();
+        gc.senderText = sndTxt;
+        gc.messageText = msgTxt;
+        gc.headerText = gcHdr;
+        chatRoot.gameObject.SetActive(false);
 
         ui.comboText = Txt("ComboTxt", hud, "x5 COMBO!", 42f, Palette.AccentGold, TextAlignmentOptions.Right,
             new Vector2(0.65f, 0.62f), new Vector2(0.84f, 0.72f), Vector2.zero, Vector2.zero);

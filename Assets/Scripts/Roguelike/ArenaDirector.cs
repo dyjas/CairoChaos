@@ -300,10 +300,13 @@ namespace LostPassenger.Roguelike
                 bagWeapon.SetLevel(MetaShop.StartingBags);
             }
             Time.timeScale = 1f;
+            GroupChatUI.Instance?.ResetRun();
             SetState(ArenaState.Running);
             ProceduralAudio.Instance?.PlayStart();
             // Kick off with an instant exciting mini-swarm!
             for (int i = 0; i < 10; i++) SpawnRandomEnemy();
+            GroupChatUI.Send("YOU", "krakow flight delayed!! RUN to gate B42!", Palette.PropTealLight, "start_1");
+            GroupChatUI.Send("PETER", "which gate to go to?", Palette.AccentGold, "start_2");
         }
 
         public void NotifyBanner(string message, Color color)
@@ -408,6 +411,7 @@ namespace LostPassenger.Roguelike
             PlayClip(bossClip, 0.95f, 0.9f);
             cameraRig?.AddShake(0.95f);
             PopupRequested?.Invoke("BOSS: $2 MATH CAMEL!", pos + Vector3.up * 3.8f, Palette.AccentGold);
+            GroupChatUI.Send("CASPER", "DO NOT FALL FOR THE $2 MATH TRICK", Palette.HazardRed, "boss_camel");
         }
 
         public void FireBossMathRing(Vector3 origin, int count)
@@ -447,6 +451,7 @@ namespace LostPassenger.Roguelike
             PlayClip(bossClip, 0.95f, 1f);
             cameraRig?.AddShake(0.85f);
             PopupRequested?.Invoke("BOSS: $10 CIG HUSTLER!", pos + Vector3.up * 3.5f, Palette.HazardRed);
+            GroupChatUI.Send("YOU", "bro they cost $2 not $10!! he's laughing at us", Palette.HazardOrange, "boss_cig");
         }
 
         private Vector3 GetSpawnPointAroundPeter(float radius)
@@ -597,6 +602,10 @@ namespace LostPassenger.Roguelike
                 ActiveBoss = null;
                 PopupRequested?.Invoke("HUSTLER DEFEATED! +1500", e.transform.position + Vector3.up * 3f, Palette.AccentGold);
             }
+            if (killCombo == 25)
+                GroupChatUI.Send("CASPER", "ok wait peter is actually cooking??", Palette.PropTealLight, "combo_25");
+            else if (killCombo == 60)
+                GroupChatUI.Send("YOU", "WHO IS THIS MAN?! cairo legend", Palette.AccentGold, "combo_60");
         }
 
         private void SpawnXpCoin(Vector3 pos, int xpVal)
@@ -643,6 +652,61 @@ namespace LostPassenger.Roguelike
             PlayClip(levelClip, 0.5f, 1.3f);
             SpawnBurst(pos, Palette.AccentGold, 16);
             PopupRequested?.Invoke(label, pos + Vector3.up * 2.2f, Palette.AccentGold);
+        }
+
+        public void OnPeterJump(Vector3 pos, bool isDoubleJump)
+        {
+            PlayClip(hitClip, 0.28f, isDoubleJump ? 1.65f : 1.32f);
+            SpawnBurst(pos + Vector3.up * 0.15f, isDoubleJump ? Palette.PropTealLight : Palette.LightText, isDoubleJump ? 10 : 6);
+            if (isDoubleJump) cameraRig?.AddFovPunch(3.5f);
+        }
+
+        public void OnAwningBounce(Vector3 pos)
+        {
+            PlayClip(levelClip, 0.48f, 1.45f);
+            SpawnBurst(pos + Vector3.up * 0.5f, Palette.AccentGold, 16);
+            cameraRig?.AddFovPunch(7f);
+            cameraRig?.AddShake(0.22f);
+            PopupRequested?.Invoke("BOING!", pos + Vector3.up * 2.2f, Palette.AccentGold);
+            GroupChatUI.Send("CASPER", "bro stop bouncing on the bazaar tents", Palette.PropTealLight, "awning_1");
+        }
+
+        public void OnGroundSlam(Vector3 pos, float peakHeight)
+        {
+            float radius = Mathf.Lerp(5.4f, 8.2f, Mathf.Clamp01((peakHeight - 1.5f) / 6f));
+            float dmg = (48f + peakHeight * 14f) * DamageMultiplier;
+            PlayClip(blastClip, 0.85f, 0.82f);
+            cameraRig?.AddShake(0.68f);
+            cameraRig?.AddFovPunch(9f);
+            SpawnBurst(pos + Vector3.up * 0.25f, Palette.AccentGold, 28);
+            SpawnBurst(pos + Vector3.up * 0.4f, Palette.HazardOrange, 16);
+            StartCoroutine(DoHitstop(0.045f));
+
+            int bonked = 0;
+            var enemies = EnemyUnit.Active;
+            for (int i = enemies.Count - 1; i >= 0; i--)
+            {
+                var e = enemies[i];
+                if (e == null || e.IsDead) continue;
+                float d = Vector3.Distance(new Vector3(e.transform.position.x, pos.y, e.transform.position.z), pos);
+                if (d <= radius)
+                {
+                    e.TakeDamage(dmg, pos, 15f, isCrit: true);
+                    bonked++;
+                }
+            }
+            PopupRequested?.Invoke(bonked >= 4 ? $"MEGA BONK x{bonked}!" : "BONK!", pos + Vector3.up * 2.3f, Palette.AccentGold);
+            if (bonked >= 4)
+                GroupChatUI.Send("YOU", $"OHHH he just flattened {bonked} scammers from space!!", Palette.AccentGold, "slam_hype");
+        }
+
+        private System.Collections.IEnumerator DoHitstop(float duration)
+        {
+            if (state != ArenaState.Running) yield break;
+            float prev = Time.timeScale;
+            Time.timeScale = 0.08f;
+            yield return new WaitForSecondsRealtime(duration);
+            if (state == ArenaState.Running) Time.timeScale = prev > 0.5f ? prev : 1f;
         }
 
         public void OnPeterDash(Vector3 pos, Vector3 dir)
@@ -744,15 +808,18 @@ namespace LostPassenger.Roguelike
                     break;
                 case UpgradeId.DutyFreeBottle:
                     if (throwWeapon != null) throwWeapon.bottleLevel = nextLvl;
+                    GroupChatUI.Send("CASPER", "2 bottles per passport bro thats the rule!", Palette.AccentGold, "upg_duty");
                     break;
                 case UpgradeId.MysteryCigar:
                     cigarWeapon?.SetLevel(nextLvl);
                     break;
                 case UpgradeId.SiriPerfume:
                     perfumeWeapon?.SetLevel(nextLvl);
+                    GroupChatUI.Send("YOU", "did u just buy perfume for siri with $30 left??", Palette.HazardOrange, "upg_perfume");
                     break;
                 case UpgradeId.CasperCard:
                     lightningWeapon?.SetLevel(nextLvl);
+                    GroupChatUI.Send("CASPER", "fine put it on my card i guess", Palette.PropTealLight, "upg_casper");
                     break;
                 case UpgradeId.WrongGateSprint:
                     if (throwWeapon != null) throwWeapon.boardingPassLevel = nextLvl;
@@ -784,18 +851,22 @@ namespace LostPassenger.Roguelike
                 case UpgradeId.HashishParanoia:
                     paranoiaStacks++;
                     PopupRequested?.Invoke("EVERYONE IS STARING!!", peterTransform.position + Vector3.up * 2.6f, Palette.HazardRed);
+                    GroupChatUI.Send("PETER", "guys everyone in cairo is staring at me", Palette.HazardRed, "upg_hashish");
                     break;
                 case UpgradeId.FreePita:
                     maxHp += 15f;
                     hp = Mathf.Min(maxHp, hp + 35f);
+                    GroupChatUI.Send("PETER", "is the pita free? what about water?", Palette.AccentGold, "upg_pita");
                     break;
                 case UpgradeId.SparklingWater:
                     hp = maxHp;
                     legendScore += 650;
                     PopupRequested?.Invoke("CASPER PAID FOR SPARKLING!", peterTransform.position + Vector3.up * 2.6f, Palette.AccentGold);
+                    GroupChatUI.Send("CASPER", "bro I offered FREE still water why sparkling??", Palette.PropTealLight, "upg_sparkling");
                     break;
                 case UpgradeId.NoEsim:
                     hasNoEsim = true;
+                    GroupChatUI.Send("YOU", "he didn't even buy an eSIM before flying...", Palette.HazardOrange, "upg_esim");
                     break;
             }
 
@@ -813,6 +884,8 @@ namespace LostPassenger.Roguelike
             cameraRig?.AddShake(0.42f);
             PlayClip(hitClip, 0.7f, 0.65f);
             SpawnBurst(peterTransform.position + Vector3.up, Palette.HazardRed, 10);
+            if (hp > 0f && hp < maxHp * 0.35f)
+                GroupChatUI.Send("PETER", "we're going to egyptian jail bro help", Palette.HazardRed, "low_hp");
             if (hp <= 0f) Lose();
         }
 
