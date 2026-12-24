@@ -35,6 +35,8 @@ namespace LostPassenger.Roguelike
         public TextMeshProUGUI bankText;
         public Button[] shopBuyButtons = new Button[5];
         public TextMeshProUGUI[] shopButtonLabels = new TextMeshProUGUI[5];
+        public Button[] skinButtons = new Button[3];
+        public TextMeshProUGUI[] skinButtonLabels = new TextMeshProUGUI[3];
         public TextMeshProUGUI promptText;
 
         [Header("HUD")]
@@ -118,6 +120,17 @@ namespace LostPassenger.Roguelike
                         RefreshShop();
                     });
             }
+            PeterSkinId[] skins = { PeterSkinId.PyramidDrip, PeterSkinId.KeffiyehLegend, PeterSkinId.CairoTank };
+            for (int i = 0; i < skinButtons.Length && i < skins.Length; i++)
+            {
+                var capturedSkin = skins[i];
+                if (skinButtons[i] != null)
+                    skinButtons[i].onClick.AddListener(() =>
+                    {
+                        if (MetaShop.TryBuyOrEquipSkin(capturedSkin)) ProceduralAudio.Instance?.PlayStart();
+                        RefreshShop();
+                    });
+            }
             RefreshShop();
             if (pauseButton != null) pauseButton.onClick.AddListener(() => director?.TogglePause());
             if (resumeButton != null) resumeButton.onClick.AddListener(() => director?.TogglePause());
@@ -164,6 +177,19 @@ namespace LostPassenger.Roguelike
                 shopButtonLabels[i].text = lvl >= max
                     ? $"{names[i]} (MAX)"
                     : $"{names[i]}  L{lvl + 1}  [{MetaShop.GetCost(ids[i])}Z]";
+            }
+            PeterSkinId[] skins = { PeterSkinId.PyramidDrip, PeterSkinId.KeffiyehLegend, PeterSkinId.CairoTank };
+            for (int i = 0; i < skinButtonLabels.Length && i < skins.Length; i++)
+            {
+                if (skinButtonLabels[i] == null) continue;
+                var s = skins[i];
+                string n = MetaShop.GetSkinName(s);
+                if (MetaShop.EquippedSkin == s)
+                    skinButtonLabels[i].text = $"{n}  [ON]";
+                else if (MetaShop.IsSkinUnlocked(s))
+                    skinButtonLabels[i].text = $"{n}  [EQUIP]";
+                else
+                    skinButtonLabels[i].text = $"{n}  [{MetaShop.GetSkinCost(s)}Z]";
             }
         }
 

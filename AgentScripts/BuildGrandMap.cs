@@ -23,6 +23,7 @@ public static class BuildGrandMap
     private static Material mPyramid, mPalmTrunk, mPalmLeaf, mRugRed, mOasisWater, mUrn;
     private static Material mShirt, mShade, mSkin, mHair, mPants, mPack, mShoe, mShadow;
     private static Material mPeterTieDye, mPeterTee, mPeterDenim, mPeterCap, mPeterCapPatch, mPeterHair, mPeterBeard, mPeterBag, mPeterBagTrim, mPeterLens, mPeterFilter, mPeterEmber, mPeterBottleCap;
+    private static Material mPeterKeffiyeh, mPeterKeffiyehBand, mPeterFlatCap, mPeterTank, mPeterJorts;
     private static Material mTeal, mTealGlow, mGold, mOrange, mRed, mLight, mBlue, mPlum, mWhite, mPupil, mBoss;
     private static Material mPlaneWhite, mPlaneBlue;
     private static Sprite solidSprite;
@@ -339,6 +340,11 @@ public static class BuildGrandMap
         mPeterFilter = MakeToon("PeterCigFilter", Palette.Hex("#DF9446"), outline: true, 0.015f, rimIntensity: 0.15f);
         mPeterEmber = MakeToon("PeterCigEmber", Palette.Hex("#FF4A1A"), outline: false, emission: Palette.Hex("#FF5500") * 1.4f);
         mPeterBottleCap = MakeToon("PeterBottleCap", Palette.Hex("#1D8FE1"), outline: true, 0.02f, rimIntensity: 0.35f);
+        mPeterKeffiyeh = MakeToon("PeterKeffiyeh", Palette.Hex("#F3F2EC"), outline: true, 0.03f, rimIntensity: 0.4f);
+        mPeterKeffiyehBand = MakeToon("PeterKeffiyehBand", Palette.Hex("#C83E2B"), outline: true, 0.015f, rimIntensity: 0.25f);
+        mPeterFlatCap = MakeToon("PeterFlatCap", Palette.Hex("#363B44"), outline: true, 0.032f, rimColor: Palette.Hex("#A5B1C2"), rimIntensity: 0.4f);
+        mPeterTank = MakeToon("PeterTank", Palette.Hex("#A8B0BC"), outline: true, 0.032f, rimIntensity: 0.45f);
+        mPeterJorts = MakeToon("PeterJorts", Palette.Hex("#28466E"), outline: true, 0.032f, rimIntensity: 0.35f);
         mShadow = MakeToon("ShadowDark", Palette.Hex("#1E2833"), outline: false);
         mTeal = MakeToon("Teal", Palette.Hex("#1EB0A2"), outline: true, 0.032f, rimColor: Palette.Hex("#86FFF2"));
         mTealGlow = MakeToon("TealGlow", Palette.Hex("#3BF0DC"), outline: true, 0.03f, emission: Palette.Hex("#3BF0DC") * 0.55f);
@@ -739,16 +745,23 @@ public static class BuildGrandMap
         torso.transform.localPosition = new Vector3(0f, 0.86f, 0f);
 
         // Black graphic t-shirt core (clearly visible down the open front!)
-        Box("GraphicTee", torso.transform, new Vector3(0f, 0.16f, 0.04f), new Vector3(0.62f, 0.78f, 0.44f), mPeterTee);
+        var coreTee = Box("GraphicTee", torso.transform, new Vector3(0f, 0.16f, 0.04f), new Vector3(0.62f, 0.78f, 0.44f), mPeterTee);
 
         // Iconic open short-sleeve purple / lime-yellow / black tie-dye overshirt!
-        Box("OvershirtBack", torso.transform, new Vector3(0f, 0.17f, -0.17f), new Vector3(0.76f, 0.80f, 0.16f), mPeterTieDye);
-        Box("OvershirtLeft", torso.transform, new Vector3(-0.275f, 0.17f, 0.05f), new Vector3(0.18f, 0.79f, 0.45f), mPeterTieDye);
-        Box("OvershirtRight", torso.transform, new Vector3(0.275f, 0.17f, 0.05f), new Vector3(0.18f, 0.79f, 0.45f), mPeterTieDye);
-        Box("CollarL", torso.transform, new Vector3(-0.20f, 0.56f, 0.16f), new Vector3(0.16f, 0.11f, 0.18f), mPeterTieDye)
-            .transform.localRotation = Quaternion.Euler(22f, -20f, -14f);
-        Box("CollarR", torso.transform, new Vector3(0.20f, 0.56f, 0.16f), new Vector3(0.16f, 0.11f, 0.18f), mPeterTieDye)
-            .transform.localRotation = Quaternion.Euler(22f, 20f, 14f);
+        var osBack = Box("OvershirtBack", torso.transform, new Vector3(0f, 0.17f, -0.17f), new Vector3(0.76f, 0.80f, 0.16f), mPeterTieDye);
+        var osLeft = Box("OvershirtLeft", torso.transform, new Vector3(-0.275f, 0.17f, 0.05f), new Vector3(0.18f, 0.79f, 0.45f), mPeterTieDye);
+        var osRight = Box("OvershirtRight", torso.transform, new Vector3(0.275f, 0.17f, 0.05f), new Vector3(0.18f, 0.79f, 0.45f), mPeterTieDye);
+        var colL = Box("CollarL", torso.transform, new Vector3(-0.20f, 0.56f, 0.16f), new Vector3(0.16f, 0.11f, 0.18f), mPeterTieDye);
+        colL.transform.localRotation = Quaternion.Euler(22f, -20f, -14f);
+        var colR = Box("CollarR", torso.transform, new Vector3(0.20f, 0.56f, 0.16f), new Vector3(0.16f, 0.11f, 0.18f), mPeterTieDye);
+        colR.transform.localRotation = Quaternion.Euler(22f, 20f, 14f);
+
+        // Grey tank-top straps & upper bare skin shoulders (for Cairo Tank skin!)
+        var tankShoulderL = Sph("TankShoulderL", torso.transform, new Vector3(-0.37f, 0.36f, 0.0f), new Vector3(0.24f, 0.22f, 0.24f), mSkin);
+        var tankShoulderR = Sph("TankShoulderR", torso.transform, new Vector3(0.37f, 0.36f, 0.0f), new Vector3(0.24f, 0.22f, 0.24f), mSkin);
+        var tankStrapL = Box("TankStrapL", torso.transform, new Vector3(-0.20f, 0.53f, 0.04f), new Vector3(0.10f, 0.12f, 0.36f), mPeterTank);
+        var tankStrapR = Box("TankStrapR", torso.transform, new Vector3(0.20f, 0.53f, 0.04f), new Vector3(0.10f, 0.12f, 0.36f), mPeterTank);
+        tankShoulderL.SetActive(false); tankShoulderR.SetActive(false); tankStrapL.SetActive(false); tankStrapR.SetActive(false);
 
         // Diagonal black crossbody bag strap (front & back!)
         Box("StrapFront", torso.transform, new Vector3(-0.02f, 0.22f, 0.265f), new Vector3(0.09f, 0.86f, 0.05f), mPeterBagTrim)
@@ -820,35 +833,81 @@ public static class BuildGrandMap
         Sph("HairFlareR2", head.transform, new Vector3(0.30f, 0.13f, -0.12f), new Vector3(0.18f, 0.14f, 0.16f), mPeterHair)
             .transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
 
-        // Black Vans-style baseball cap with curved brim & crisp white front logo patch!
-        Sph("CapDome", head.transform, new Vector3(0f, 0.34f, -0.02f), new Vector3(0.58f, 0.36f, 0.57f), mPeterCap);
-        Sph("CapBrim", head.transform, new Vector3(0f, 0.30f, 0.26f), new Vector3(0.49f, 0.065f, 0.36f), mPeterCap)
+        // Black Vans-style baseball cap (Pyramid Drip skin)
+        var vansGroup = new GameObject("Headgear_VansCap");
+        vansGroup.transform.SetParent(head.transform, false);
+        Sph("CapDome", vansGroup.transform, new Vector3(0f, 0.34f, -0.02f), new Vector3(0.58f, 0.36f, 0.57f), mPeterCap);
+        Sph("CapBrim", vansGroup.transform, new Vector3(0f, 0.30f, 0.26f), new Vector3(0.49f, 0.065f, 0.36f), mPeterCap)
             .transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
-        Sph("CapButton", head.transform, new Vector3(0f, 0.515f, -0.02f), new Vector3(0.08f, 0.05f, 0.08f), mPeterCap);
-        var patch = Box("VansPatch", head.transform, new Vector3(0f, 0.415f, 0.251f), new Vector3(0.20f, 0.10f, 0.006f), mPeterCapPatch);
+        Sph("CapButton", vansGroup.transform, new Vector3(0f, 0.515f, -0.02f), new Vector3(0.08f, 0.05f, 0.08f), mPeterCap);
+        var patch = Box("VansPatch", vansGroup.transform, new Vector3(0f, 0.415f, 0.251f), new Vector3(0.20f, 0.10f, 0.006f), mPeterCapPatch);
         patch.transform.localRotation = Quaternion.Euler(-24f, 0f, 0f);
+
+        // White Desert Keffiyeh Wrap (Keffiyeh Legend skin — photo 4!)
+        var keffGroup = new GameObject("Headgear_Keffiyeh");
+        keffGroup.transform.SetParent(head.transform, false);
+        Sph("KeffTop", keffGroup.transform, new Vector3(0f, 0.33f, -0.02f), new Vector3(0.62f, 0.40f, 0.60f), mPeterKeffiyeh);
+        Sph("KeffSideL", keffGroup.transform, new Vector3(-0.27f, 0.12f, -0.02f), new Vector3(0.18f, 0.46f, 0.44f), mPeterKeffiyeh)
+            .transform.localRotation = Quaternion.Euler(0f, 0f, 8f);
+        Sph("KeffSideR", keffGroup.transform, new Vector3(0.27f, 0.12f, -0.02f), new Vector3(0.18f, 0.46f, 0.44f), mPeterKeffiyeh)
+            .transform.localRotation = Quaternion.Euler(0f, 0f, -8f);
+        Sph("KeffChin", keffGroup.transform, new Vector3(0f, -0.095f, 0.02f), new Vector3(0.56f, 0.20f, 0.42f), mPeterKeffiyeh);
+        Box("KeffBand", keffGroup.transform, new Vector3(0f, 0.355f, 0.24f), new Vector3(0.38f, 0.075f, 0.14f), mPeterKeffiyehBand)
+            .transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+        keffGroup.SetActive(false);
+
+        // Charcoal Flat Cap (Cairo Tank skin — photo 5!)
+        var flatGroup = new GameObject("Headgear_FlatCap");
+        flatGroup.transform.SetParent(head.transform, false);
+        Sph("FlatDome", flatGroup.transform, new Vector3(0f, 0.36f, 0.04f), new Vector3(0.60f, 0.25f, 0.66f), mPeterFlatCap)
+            .transform.localRotation = Quaternion.Euler(6f, 0f, 0f);
+        Sph("FlatBrim", flatGroup.transform, new Vector3(0f, 0.30f, 0.28f), new Vector3(0.50f, 0.055f, 0.28f), mPeterFlatCap)
+            .transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+        flatGroup.SetActive(false);
 
         // Arms: short tie-dye overshirt sleeves + pale bare forearms & hands
         var la = new GameObject("LeftArm"); la.transform.SetParent(torso.transform, false); la.transform.localPosition = new Vector3(-0.46f, 0.40f, 0f);
-        Cyl("LSleeve", la.transform, new Vector3(0f, -0.12f, 0f), new Vector3(0.22f, 0.15f, 0.22f), mPeterTieDye);
-        Cyl("LArm", la.transform, new Vector3(0f, -0.34f, 0f), new Vector3(0.145f, 0.17f, 0.145f), mSkin);
+        var lSleeve = Cyl("LSleeve", la.transform, new Vector3(0f, -0.12f, 0f), new Vector3(0.22f, 0.15f, 0.22f), mPeterTieDye);
+        Cyl("LArm", la.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.155f, 0.23f, 0.155f), mSkin);
         Sph("LHand", la.transform, new Vector3(0f, -0.52f, 0f), new Vector3(0.15f, 0.15f, 0.15f), mSkin);
 
         var ra = new GameObject("RightArm"); ra.transform.SetParent(torso.transform, false); ra.transform.localPosition = new Vector3(0.46f, 0.40f, 0f);
-        Cyl("RSleeve", ra.transform, new Vector3(0f, -0.12f, 0f), new Vector3(0.22f, 0.15f, 0.22f), mPeterTieDye);
-        Cyl("RArm", ra.transform, new Vector3(0f, -0.34f, 0f), new Vector3(0.145f, 0.17f, 0.145f), mSkin);
+        var rSleeve = Cyl("RSleeve", ra.transform, new Vector3(0f, -0.12f, 0f), new Vector3(0.22f, 0.15f, 0.22f), mPeterTieDye);
+        Cyl("RArm", ra.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.155f, 0.23f, 0.155f), mSkin);
         Sph("RHand", ra.transform, new Vector3(0f, -0.52f, 0f), new Vector3(0.15f, 0.15f, 0.15f), mSkin);
 
-        // Light-blue acid-wash denim jeans + dark sneakers with white sole!
+        // Light-blue acid-wash denim jeans + dark sneakers with white sole! (Plus bare calves for Cairo Tank jorts!)
         var ll = new GameObject("LeftLeg"); ll.transform.SetParent(visual.transform, false); ll.transform.localPosition = new Vector3(-0.18f, 0.65f, 0f);
-        Cyl("LPant", ll.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.205f, 0.28f, 0.205f), mPeterDenim);
+        var lPant = Cyl("LPant", ll.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.205f, 0.28f, 0.205f), mPeterDenim);
+        var lCalf = Cyl("LCalf", ll.transform, new Vector3(0f, -0.43f, 0f), new Vector3(0.165f, 0.14f, 0.165f), mSkin);
+        lCalf.SetActive(false);
         Box("LShoe", ll.transform, new Vector3(0f, -0.56f, 0.08f), new Vector3(0.21f, 0.11f, 0.34f), mShoe);
         Box("LSole", ll.transform, new Vector3(0f, -0.625f, 0.08f), new Vector3(0.22f, 0.04f, 0.35f), mWhite);
 
         var rl = new GameObject("RightLeg"); rl.transform.SetParent(visual.transform, false); rl.transform.localPosition = new Vector3(0.18f, 0.65f, 0f);
-        Cyl("RPant", rl.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.205f, 0.28f, 0.205f), mPeterDenim);
+        var rPant = Cyl("RPant", rl.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.205f, 0.28f, 0.205f), mPeterDenim);
+        var rCalf = Cyl("RCalf", rl.transform, new Vector3(0f, -0.43f, 0f), new Vector3(0.165f, 0.14f, 0.165f), mSkin);
+        rCalf.SetActive(false);
         Box("RShoe", rl.transform, new Vector3(0f, -0.56f, 0.08f), new Vector3(0.21f, 0.11f, 0.34f), mShoe);
         Box("RSole", rl.transform, new Vector3(0f, -0.625f, 0.08f), new Vector3(0.22f, 0.04f, 0.35f), mWhite);
+
+        var skinApplier = root.AddComponent<PeterSkinApplier>();
+        skinApplier.vansCapGroup = vansGroup;
+        skinApplier.keffiyehGroup = keffGroup;
+        skinApplier.flatCapGroup = flatGroup;
+        skinApplier.cigaretteObject = cig;
+        skinApplier.overshirtParts = new[] { osBack, osLeft, osRight, colL, colR };
+        skinApplier.shortSleeves = new[] { lSleeve, rSleeve };
+        skinApplier.tankOnlyParts = new[] { tankShoulderL, tankShoulderR, tankStrapL, tankStrapR };
+        skinApplier.pocketBottle = bottle;
+        skinApplier.torsoCoreRenderer = coreTee.GetComponent<Renderer>();
+        skinApplier.leftPantRenderer = lPant.GetComponent<Renderer>();
+        skinApplier.rightPantRenderer = rPant.GetComponent<Renderer>();
+        skinApplier.bareCalves = new[] { lCalf, rCalf };
+        skinApplier.graphicTeeMat = mPeterTee;
+        skinApplier.tankTopMat = mPeterTank;
+        skinApplier.acidDenimMat = mPeterDenim;
+        skinApplier.darkJortsMat = mPeterJorts;
 
         player = root.AddComponent<ArenaPlayer>();
         player.inputActions = inputAsset;
@@ -1019,19 +1078,27 @@ public static class BuildGrandMap
         ui.promptText = Txt("Prompt", pBg, "CLAIM 6 SHRINES  •  SMASH URNS  •  HIT BOOST PADS  •  BONK BOSSES", 19f, Palette.LightText, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
         // --- META SHOP ---
-        var shop = Panel("MetaShopPanel", safe.transform, Palette.WithAlpha(Palette.ShadowDark, 0.88f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var shop = Panel("MetaShopPanel", safe.transform, Palette.WithAlpha(Palette.ShadowDark, 0.72f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         ui.shopPanel = shop.gameObject;
-        var shopCard = Panel("ShopCard", shop, Palette.PanelDark, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-360f, -260f), new Vector2(360f, 260f));
+        var shopCard = Panel("ShopCard", shop, Palette.PanelDark, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-460f, -270f), new Vector2(460f, 270f));
         Panel("ShopAccent", shopCard, Palette.AccentGold, new Vector2(0f, 0.96f), Vector2.one, Vector2.zero, Vector2.zero, false);
-        Txt("ShopTitle", shopCard, "SPEND YOUR 2 ZILLA", 38f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.05f, 0.82f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero);
-        ui.bankText = Txt("BankTxt", shopCard, "2 ZILLA BANK: 0", 24f, Palette.PropTealLight, TextAlignmentOptions.Center, new Vector2(0.05f, 0.72f), new Vector2(0.95f, 0.82f), Vector2.zero, Vector2.zero);
+        Txt("ShopTitle", shopCard, "SPEND YOUR 2 ZILLA", 38f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.05f, 0.83f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero);
+        ui.bankText = Txt("BankTxt", shopCard, "2 ZILLA BANK: 0", 24f, Palette.PropTealLight, TextAlignmentOptions.Center, new Vector2(0.05f, 0.73f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero);
+        Txt("UpgradesHdr", shopCard, "UPGRADES", 20f, Palette.LightText, TextAlignmentOptions.Center, new Vector2(0.04f, 0.65f), new Vector2(0.52f, 0.73f), Vector2.zero, Vector2.zero);
         for (int i = 0; i < 5; i++)
         {
-            var sb = Btn($"ShopBtn_{i}", shopCard, "...", Palette.WallPanel, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 92f - i * 62f), new Vector2(460f, 52f), 22f);
+            var sb = Btn($"ShopBtn_{i}", shopCard, "...", Palette.WallPanel, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-205f, 52f - i * 58f), new Vector2(410f, 50f), 20f);
             ui.shopBuyButtons[i] = sb;
             ui.shopButtonLabels[i] = sb.GetComponentInChildren<TextMeshProUGUI>();
         }
-        ui.closeShopButton = Btn("CloseShopBtn", shopCard, "BACK", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -218f), new Vector2(240f, 54f), 24f);
+        Txt("OutfitsHdr", shopCard, "PETER OUTFITS", 20f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.54f, 0.65f), new Vector2(0.96f, 0.73f), Vector2.zero, Vector2.zero);
+        for (int i = 0; i < 3; i++)
+        {
+            var skb = Btn($"SkinBtn_{i}", shopCard, "...", Palette.PropTeal, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(230f, 52f - i * 74f), new Vector2(360f, 58f), 20f);
+            ui.skinButtons[i] = skb;
+            ui.skinButtonLabels[i] = skb.GetComponentInChildren<TextMeshProUGUI>();
+        }
+        ui.closeShopButton = Btn("CloseShopBtn", shopCard, "BACK", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -238f), new Vector2(240f, 48f), 22f);
         shop.gameObject.SetActive(false);
 
         // --- HUD ---

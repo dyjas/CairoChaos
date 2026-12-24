@@ -11,6 +11,13 @@ namespace LostPassenger.Roguelike
         StartBag
     }
 
+    public enum PeterSkinId
+    {
+        PyramidDrip = 0,
+        KeffiyehLegend = 1,
+        CairoTank = 2
+    }
+
     /// <summary>
     /// Persistent between-run Meta-Shop ("Spend Your Leftover 2 Zilla!").
     /// Saved locally via PlayerPrefs so every run makes Peter stronger!
@@ -18,11 +25,62 @@ namespace LostPassenger.Roguelike
     public static class MetaShop
     {
         private const string BankKey = "LP_MetaZillaBank";
+        private const string EquippedSkinKey = "LP_EquippedSkin";
+
+        public static event System.Action<PeterSkinId> SkinChanged;
 
         public static int Bank
         {
             get => PlayerPrefs.GetInt(BankKey, 0);
             set { PlayerPrefs.SetInt(BankKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
+        public static PeterSkinId EquippedSkin
+        {
+            get => (PeterSkinId)Mathf.Clamp(PlayerPrefs.GetInt(EquippedSkinKey, 0), 0, 2);
+            set
+            {
+                PlayerPrefs.SetInt(EquippedSkinKey, (int)value);
+                PlayerPrefs.Save();
+                SkinChanged?.Invoke(value);
+            }
+        }
+
+        public static int GetSkinCost(PeterSkinId skin) => skin switch
+        {
+            PeterSkinId.PyramidDrip => 0,
+            PeterSkinId.KeffiyehLegend => 150,
+            PeterSkinId.CairoTank => 300,
+            _ => 0
+        };
+
+        public static string GetSkinName(PeterSkinId skin) => skin switch
+        {
+            PeterSkinId.PyramidDrip => "PYRAMID DRIP",
+            PeterSkinId.KeffiyehLegend => "KEFFIYEH",
+            PeterSkinId.CairoTank => "CAIRO TANK",
+            _ => "PYRAMID DRIP"
+        };
+
+        public static bool IsSkinUnlocked(PeterSkinId skin)
+        {
+            if (skin == PeterSkinId.PyramidDrip) return true;
+            return PlayerPrefs.GetInt($"LP_SkinUnlocked_{(int)skin}", 0) == 1;
+        }
+
+        public static bool TryBuyOrEquipSkin(PeterSkinId skin)
+        {
+            if (IsSkinUnlocked(skin))
+            {
+                EquippedSkin = skin;
+                return true;
+            }
+            int cost = GetSkinCost(skin);
+            if (Bank < cost) return false;
+            Bank -= cost;
+            PlayerPrefs.SetInt($"LP_SkinUnlocked_{(int)skin}", 1);
+            EquippedSkin = skin;
+            return true;
         }
 
         public static void AddBank(int amount)
