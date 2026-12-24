@@ -33,6 +33,7 @@ namespace LostPassenger.Roguelike
         public float arenaHalfLength = 22f;
         public float runDurationSeconds = 115f;
         public float bossSpawnTime = 46f;
+        public float camelBossSpawnTime = 78f;
         public int maxEnemies = 160;
 
         [Header("References")]
@@ -87,6 +88,7 @@ namespace LostPassenger.Roguelike
         [SerializeField] private bool hasNoEsim;
         [SerializeField] private bool bossSpawned;
         [SerializeField] private bool bossDefeated;
+        [SerializeField] private bool camelBossSpawned;
 
         public ArenaState State => state;
         public float RunTime => runTime;
@@ -106,11 +108,11 @@ namespace LostPassenger.Roguelike
         public bool BossDefeated => bossDefeated;
         public EnemyUnit ActiveBoss { get; private set; }
 
-        // Computed multipliers from all 18 Peter upgrades!
-        public float DamageMultiplier => 1f + usdStacks * 0.25f + paranoiaStacks * 0.22f + (hasNoEsim ? 0.35f : 0f);
-        public float SpeedMultiplier => 1f + paranoiaStacks * 0.14f + camelTaxiStacks * 0.24f;
+        // Computed multipliers from all 18 Peter upgrades + persistent MetaShop!
+        public float DamageMultiplier => (1f + usdStacks * 0.25f + paranoiaStacks * 0.22f + (hasNoEsim ? 0.35f : 0f)) * MetaShop.DamageBonus;
+        public float SpeedMultiplier => (1f + paranoiaStacks * 0.14f + camelTaxiStacks * 0.24f) * MetaShop.SpeedBonus;
         public float FireRateMultiplier => 1f + paranoiaStacks * 0.20f + usdStacks * 0.08f + coffeeStacks * 0.22f;
-        public float MagnetMultiplier => 1f + GetLevel(UpgradeId.TwoZilla) * 0.18f + magnetPassportStacks * 0.60f + (hasNoEsim ? 0.25f : 0f);
+        public float MagnetMultiplier => (1f + GetLevel(UpgradeId.TwoZilla) * 0.18f + magnetPassportStacks * 0.60f + (hasNoEsim ? 0.25f : 0f)) * MetaShop.MagnetBonus;
         public float CritChance => Mathf.Clamp(0.08f + mathTrickStacks * 0.15f, 0f, 0.85f);
         public float ScoreMultiplier => 1f + paranoiaStacks * 0.35f + (hasNoEsim ? 0.50f : 0f);
 
@@ -265,11 +267,24 @@ namespace LostPassenger.Roguelike
 
         public void StartRun()
         {
+            maxHp = 100f + MetaShop.HpBonus;
+            hp = maxHp;
+            if (MetaShop.StartingBags > 0 && bagWeapon != null)
+            {
+                UpgradeLevels[UpgradeId.LostBags] = MetaShop.StartingBags;
+                bagWeapon.SetLevel(MetaShop.StartingBags);
+            }
             Time.timeScale = 1f;
             SetState(ArenaState.Running);
             ProceduralAudio.Instance?.PlayStart();
             // Kick off with an instant exciting mini-swarm!
-            for (int i = 0; i < 8; i++) SpawnRandomEnemy();
+            for (int i = 0; i < 10; i++) SpawnRandomEnemy();
+        }
+
+        public void NotifyBanner(string message, Color color)
+        {
+            if (peterTransform != null)
+                PopupRequested?.Invoke(message, peterTransform.position + Vector3.up * 3.0f, color);
         }
 
         public void TogglePause()
@@ -348,9 +363,44 @@ namespace LostPassenger.Roguelike
                 ForceBossSpawn();
             }
 
-            if (runTime >= runDurationSeconds || (bossDefeated && runTime >= bossSpawnTime + 2f))
+            if (!camelBossSpawned && runTime >= camelBossSpawnTime)
+            {
+                ForceCamelBossSpawn();
+            }
+
+            if (runTime >= runDurationSeconds || (bossDefeated && camelBossSpawned && ActiveBoss == null))
             {
                 Win();
+            }
+        }
+
+        public void ForceCamelBossSpawn()
+        {
+            if (camelBossSpawned) return;
+            camelBossSpawned = true;
+            Vector3 pos = GetSpawnPointAroundPeter(12.5f);
+            ActiveBoss = SpawnEnemy(EnemyKind.MathCamelBoss, pos);
+            PlayClip(bossClip, 0.95f, 0.9f);
+            cameraRig?.AddShake(0.95f);
+            PopupRequested?.Invoke("BOSS: $2 MATH CAMEL!", pos + Vector3.up * 3.8f, Palette.AccentGold);
+        }
+
+        public void FireBossMathRing(Vector3 origin, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float a = (360f / count) * i * Mathf.Deg2Rad;
+                Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                p.name = "MathTrickShot";
+                Destroy(p.GetComponent<Collider>());
+                p.transform.position = origin + dir * 1.1f;
+                p.transform.localScale = new Vector3(0.55f, 0.55f, 0.16f);
+                p.GetComponent<Renderer>().sharedMaterial = suitOrangeMat;
+                var bp = p.AddComponent<BossProjectile>();
+                bp.direction = dir;
+                bp.speed = 7.6f;
+                bp.damage = 12f;
             }
         }
 
@@ -445,6 +495,17 @@ namespace LostPassenger.Roguelike
                 MakePrim(PrimitiveType.Sphere, go.transform, Vector3.zero, new Vector3(1.15f, 1.15f, 1.15f), eyeWhiteMat);
                 MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 0f, 0.50f), new Vector3(0.48f, 0.48f, 0.26f), eyePupilMat);
                 e.Initialize(kind, 28f * scaleMult, 3.7f, 12f, 2, 65, 2, 0.8f);
+            }
+            else if (kind == EnemyKind.MathCamelBoss)
+            {
+                // $2 Math-Trick Camel Boss: chunky golden camel + turbaned scammer + floating sign!
+                MakePrim(PrimitiveType.Cube, go.transform, new Vector3(0f, 1.35f, 0f), new Vector3(1.5f, 1.3f, 2.8f), goldMat);
+                MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 2.25f, -0.15f), new Vector3(1.1f, 1.15f, 1.3f), suitOrangeMat);
+                MakePrim(PrimitiveType.Cube, go.transform, new Vector3(0f, 2.0f, 1.55f), new Vector3(0.65f, 1.3f, 0.65f), goldMat);
+                MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 2.75f, 1.8f), new Vector3(0.85f, 0.7f, 1.1f), goldMat);
+                MakePrim(PrimitiveType.Capsule, go.transform, new Vector3(0f, 3.0f, -0.15f), new Vector3(0.95f, 1.0f, 0.95f), bossMat);
+                MakePrim(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 4.15f, -0.15f), new Vector3(1.05f, 0.25f, 1.05f), tealMat);
+                e.Initialize(kind, 2200f, 3.1f, 20f, 12, 2200, 22, 1.85f);
             }
             else
             {
@@ -751,6 +812,10 @@ namespace LostPassenger.Roguelike
 
         private void SaveBest()
         {
+            // Award persistent Meta-Shop 2 Zilla coins every run!
+            int earned = Mathf.Max(20, Mathf.RoundToInt(legendScore * 0.1f));
+            MetaShop.AddBank(earned);
+
             int best = PlayerPrefs.GetInt("LP_BestLegend", 0);
             if (legendScore > best)
             {

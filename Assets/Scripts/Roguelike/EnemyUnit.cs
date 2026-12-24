@@ -11,7 +11,8 @@ namespace LostPassenger.Roguelike
         ParanoidEye,
         Scarab,
         TukTuk,
-        BossHustler
+        BossHustler,
+        MathCamelBoss
     }
 
     /// <summary>
@@ -41,6 +42,7 @@ namespace LostPassenger.Roguelike
         private Renderer[] renderers;
         private Color[] baseColors;
         private float attackCooldown;
+        private float bossShootTimer = 2.0f;
 
         private void Awake()
         {
@@ -149,6 +151,17 @@ namespace LostPassenger.Roguelike
                 attackCooldown = 0.65f;
                 dir.DamagePeter(contactDamage, transform.position);
             }
+
+            // $2 Math-Trick Camel Boss shoots radial spinning math projectiles!
+            if (kind == EnemyKind.MathCamelBoss)
+            {
+                bossShootTimer -= dt;
+                if (bossShootTimer <= 0f)
+                {
+                    bossShootTimer = 2.4f;
+                    dir.FireBossMathRing(transform.position + Vector3.up * 1.4f, 6);
+                }
+            }
         }
 
         public void TakeDamage(float amount, Vector3 sourcePos, float knockForce = 6f, bool isCrit = false)
@@ -158,7 +171,7 @@ namespace LostPassenger.Roguelike
             Vector3 push = transform.position - sourcePos;
             push.y = 0f;
             if (push.sqrMagnitude < 0.001f) push = -transform.forward;
-            knockVel = push.normalized * (kind == EnemyKind.BossHustler ? knockForce * 0.25f : knockForce);
+            knockVel = push.normalized * ((kind == EnemyKind.BossHustler || kind == EnemyKind.MathCamelBoss) ? knockForce * 0.2f : knockForce);
 
             flashTimer = 0.09f;
             SetTint(flash: true);

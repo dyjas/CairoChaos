@@ -58,6 +58,10 @@ public static class BuildArena
         dir.burstParticles = BuildParticles(sys.transform);
         BuildAmbientDust(sys.transform);
 
+        var biome = sys.AddComponent<BiomeShiftController>();
+        biome.sunLight = RenderSettings.sun;
+        biome.skyMaterial = RenderSettings.skybox;
+
         dir.xpCoinMaterial = mGold;
         dir.magnetMaterial = mTealGlow;
         dir.suitBlueMat = mBlue;
@@ -91,11 +95,12 @@ public static class BuildArena
         return "Built LostPassenger_Arena cleanly at " + ScenePath;
     }
 
-    private static Material MakeLit(string name, Color color, float smooth = 0.25f, float metallic = 0f, Color? emission = null)
+    private static Material MakeToon(string name, Color color, bool outline = true, float outlineWidth = 0.032f, Color? emission = null, Color? rimColor = null, float rimIntensity = 0.45f)
     {
-        string path = $"{MatFolder}/MatArena_{name}.mat";
+        string path = $"{MatFolder}/MatToon_{name}.mat";
         var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        var shader = Shader.Find("LostPassenger/ComicToon");
+        if (shader == null) throw new System.Exception("LostPassenger/ComicToon shader missing!");
         if (mat == null)
         {
             mat = new Material(shader);
@@ -103,51 +108,52 @@ public static class BuildArena
         }
         mat.shader = shader;
         mat.SetColor("_BaseColor", color);
-        mat.SetFloat("_Smoothness", smooth);
-        mat.SetFloat("_Metallic", metallic);
-        if (emission.HasValue)
-        {
-            mat.EnableKeyword("_EMISSION");
-            mat.SetColor("_EmissionColor", emission.Value);
-        }
-        else
-        {
-            mat.DisableKeyword("_EMISSION");
-            mat.SetColor("_EmissionColor", Palette.Clear);
-        }
+        mat.SetColor("_ShadowTint", Palette.Hex("#3A355C"));
+        mat.SetColor("_RimColor", rimColor ?? Palette.Hex("#FFF2BE"));
+        mat.SetFloat("_RimPower", 2.8f);
+        mat.SetFloat("_RimIntensity", outline ? rimIntensity : 0.0f);
+        mat.SetColor("_EmissionColor", emission ?? Palette.Clear);
+        mat.SetColor("_OutlineColor", Palette.Hex("#1A1F2B"));
+        mat.SetFloat("_OutlineWidth", outlineWidth);
+        mat.SetFloat("_UseOutline", outline ? 1f : 0f);
         EditorUtility.SetDirty(mat);
         return mat;
     }
 
+    private static Material MakeLit(string name, Color color, float smooth = 0.25f, float metallic = 0f, Color? emission = null)
+    {
+        return MakeToon(name, color, outline: false, outlineWidth: 0f, emission: emission);
+    }
+
     private static void CreateArenaMaterials()
     {
-        mSandFloor = MakeLit("SandFloor", Palette.Hex("#E3C794"), 0.12f);
-        mPlazaTile = MakeLit("PlazaTile", Palette.Hex("#D4B483"), 0.18f);
-        mWall = MakeLit("Wall", Palette.WallPanel, 0.2f);
-        mTrim = MakeLit("Trim", Palette.Trim, 0.3f, 0.15f);
-        mPyramid = MakeLit("Pyramid", Palette.Hex("#C89B54"), 0.08f);
-        mPalmTrunk = MakeLit("PalmTrunk", Palette.Hex("#7D5A3B"), 0.1f);
-        mPalmLeaf = MakeLit("PalmLeaf", Palette.PropPlant, 0.2f);
+        mSandFloor = MakeToon("SandFloor", Palette.Hex("#EDD096"), outline: false);
+        mPlazaTile = MakeToon("PlazaTile", Palette.Hex("#DBB778"), outline: false);
+        mWall = MakeToon("Wall", Palette.Hex("#435A73"), outline: true, 0.025f);
+        mTrim = MakeToon("Trim", Palette.Hex("#263547"), outline: true, 0.024f);
+        mPyramid = MakeToon("Pyramid", Palette.Hex("#DF9E46"), outline: true, 0.022f, rimColor: Palette.Hex("#FFE08A"), rimIntensity: 0.5f);
+        mPalmTrunk = MakeToon("PalmTrunk", Palette.Hex("#8B5E3C"), outline: true, 0.03f);
+        mPalmLeaf = MakeToon("PalmLeaf", Palette.Hex("#3FA36C"), outline: true, 0.03f, rimColor: Palette.Hex("#9CF0B2"));
 
-        mShirt = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_PeterShirt.mat");
-        mShade = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_PeterShirtShade.mat");
-        mSkin = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_PeterSkin.mat");
-        mHair = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_PeterHair.mat");
-        mPants = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_PeterPants.mat");
-        mPack = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_PeterPack.mat");
-        mShoe = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_PeterShoe.mat");
-        mShadow = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_ShadowDark.mat");
-        mTeal = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_Teal.mat");
-        mTealGlow = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_TealGlow.mat");
-        mGold = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_Gold.mat");
-        mOrange = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_Orange.mat");
-        mRed = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_Red.mat");
-        mLight = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_LightPanel.mat");
-        mBlue = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_LugBlue.mat");
-        mPlum = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Mat_LugPlum.mat");
-        mWhite = MakeLit("EyeWhite", Palette.LightText, 0.5f);
-        mPupil = MakeLit("EyePupil", Palette.HazardRed, 0.5f, 0f, Palette.HazardRed * 0.9f);
-        mBoss = MakeLit("BossCoat", Palette.Hex("#8E2433"), 0.25f, 0.1f, Palette.HazardRed * 0.3f);
+        mShirt = MakeToon("PeterShirt", Palette.Hex("#FF4E3A"), outline: true, 0.04f, rimIntensity: 0.65f);
+        mShade = MakeToon("PeterShade", Palette.Hex("#C73124"), outline: true, 0.02f);
+        mSkin = MakeToon("PeterSkin", Palette.Hex("#FFD1A9"), outline: true, 0.035f);
+        mHair = MakeToon("PeterHair", Palette.Hex("#5B3924"), outline: true, 0.03f);
+        mPants = MakeToon("PeterPants", Palette.Hex("#2E6BB0"), outline: true, 0.035f);
+        mPack = MakeToon("PeterPack", Palette.Hex("#F2A83B"), outline: true, 0.035f);
+        mShoe = MakeToon("PeterShoe", Palette.Hex("#F9F6EE"), outline: true, 0.03f);
+        mShadow = MakeToon("ShadowDark", Palette.Hex("#1E2833"), outline: false);
+        mTeal = MakeToon("Teal", Palette.Hex("#1EB0A2"), outline: true, 0.032f, rimColor: Palette.Hex("#86FFF2"));
+        mTealGlow = MakeToon("TealGlow", Palette.Hex("#3BF0DC"), outline: true, 0.03f, emission: Palette.Hex("#3BF0DC") * 0.55f);
+        mGold = MakeToon("Gold", Palette.Hex("#FFD233"), outline: true, 0.032f, emission: Palette.Hex("#FFB81C") * 0.4f);
+        mOrange = MakeToon("Orange", Palette.Hex("#FF7B29"), outline: true, 0.035f, emission: Palette.Hex("#FF6600") * 0.2f);
+        mRed = MakeToon("Red", Palette.Hex("#E83B4A"), outline: true, 0.035f);
+        mLight = MakeToon("LightCard", Palette.Hex("#FBF7EC"), outline: true, 0.028f);
+        mBlue = MakeToon("LugBlue", Palette.Hex("#3182CE"), outline: true, 0.038f);
+        mPlum = MakeToon("LugPlum", Palette.Hex("#9D4EDD"), outline: true, 0.038f);
+        mWhite = MakeToon("EyeWhite", Palette.Hex("#FFFFFF"), outline: true, 0.035f);
+        mPupil = MakeToon("EyePupil", Palette.Hex("#FF2A4A"), outline: false, emission: Palette.Hex("#FF2A4A") * 0.9f);
+        mBoss = MakeToon("BossCoat", Palette.Hex("#B5173B"), outline: true, 0.042f, emission: Palette.Hex("#FF2A4A") * 0.28f, rimColor: Palette.Hex("#FFD233"), rimIntensity: 0.75f);
     }
 
     private static void SetupAtmosphere()
@@ -432,14 +438,8 @@ public static class BuildArena
         bagW.bagMaterialB = mOrange;
         bagW.handleMaterial = mTrim;
 
-        var cigarMat = MakeLit("CigarAura", Palette.WithAlpha(Palette.HazardOrange, 0.28f), 0.2f, 0f, Palette.HazardOrange * 0.6f);
-        cigarMat.SetFloat("_Surface", 1f);
-        cigarMat.SetFloat("_Blend", 0f);
-        cigarMat.renderQueue = 3000;
-        cigarMat.SetInt("_ZWrite", 0);
-        cigarMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        cigarMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        var cigarRing = Cyl("CigarRingVisual", root.transform, new Vector3(0f, 0.06f, 0f), new Vector3(5.2f, 0.02f, 5.2f), cigarMat);
+        var cigarMat = MakeLit("CigarAura", Palette.Hex("#FF7B29"), 0.2f, 0f, Palette.Hex("#FF6600") * 0.4f);
+        var cigarRing = Cyl("CigarRingVisual", root.transform, new Vector3(0f, 0.045f, 0f), new Vector3(5.2f, 0.01f, 5.2f), cigarMat);
         cigarRing.SetActive(false);
         cigarW = root.AddComponent<CigarAuraWeapon>();
         cigarW.visualRing = cigarRing.transform;
@@ -449,13 +449,7 @@ public static class BuildArena
         perfW = root.AddComponent<PerfumePulseWeapon>();
         perfW.pulseRing = perfRing.transform;
 
-        var puddleMat = MakeLit("BottlePuddle", Palette.WithAlpha(Palette.PropTealLight, 0.45f), 0.75f, 0f, Palette.PropTealLight * 0.9f);
-        puddleMat.SetFloat("_Surface", 1f);
-        puddleMat.SetFloat("_Blend", 0f);
-        puddleMat.renderQueue = 3000;
-        puddleMat.SetInt("_ZWrite", 0);
-        puddleMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        puddleMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        var puddleMat = MakeLit("BottlePuddle", Palette.Hex("#3BF0DC"), 0.75f, 0f, Palette.Hex("#3BF0DC") * 0.55f);
 
         throwW = root.AddComponent<AutoThrowWeapon>();
         throwW.zillaMaterial = mGold;
@@ -604,9 +598,26 @@ public static class BuildArena
         Panel("GoldRule", tCard, Palette.AccentGold, new Vector2(0.20f, 0.27f), new Vector2(0.80f, 0.29f), Vector2.zero, Vector2.zero, false);
         Txt("Title", tCard, "LOST PASSENGER", 90f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.03f, 0.36f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero);
         Txt("Sub", tCard, "CAIRO CHAOS ROGUELIKE  •  SURVIVE THE TRIP", 26f, Palette.LightText, TextAlignmentOptions.Center, new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.26f), Vector2.zero, Vector2.zero);
-        ui.playButton = Btn("PlayRunBtn", title, "PLAY RUN", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.24f), new Vector2(0.5f, 0.24f), Vector2.zero, new Vector2(360f, 86f), 34f);
+        ui.playButton = Btn("PlayRunBtn", title, "PLAY RUN", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), new Vector2(-175f, 0f), new Vector2(310f, 84f), 32f);
+        ui.openShopButton = Btn("OpenShopBtn", title, "2 ZILLA SHOP", Palette.PropTeal, Palette.LightText, new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), new Vector2(175f, 0f), new Vector2(310f, 84f), 28f);
         var pBg = Panel("PromptBg", title, Palette.WithAlpha(Palette.ShadowDark, 0.78f), new Vector2(0.20f, 0.09f), new Vector2(0.80f, 0.16f), Vector2.zero, Vector2.zero, false);
         ui.promptText = Txt("Prompt", pBg, "BONK SCAMMERS  •  COLLECT 2 ZILLA  •  DON'T BUY SPARKLING WATER", 20f, Palette.LightText, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        // --- META SHOP OVERLAY ---
+        var shop = Panel("MetaShopPanel", safe.transform, Palette.WithAlpha(Palette.ShadowDark, 0.88f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        ui.shopPanel = shop.gameObject;
+        var shopCard = Panel("ShopCard", shop, Palette.PanelDark, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-360f, -260f), new Vector2(360f, 260f));
+        Panel("ShopAccent", shopCard, Palette.AccentGold, new Vector2(0f, 0.96f), Vector2.one, Vector2.zero, Vector2.zero, false);
+        Txt("ShopTitle", shopCard, "SPEND YOUR 2 ZILLA", 38f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.05f, 0.82f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero);
+        ui.bankText = Txt("BankTxt", shopCard, "2 ZILLA BANK: 0", 24f, Palette.PropTealLight, TextAlignmentOptions.Center, new Vector2(0.05f, 0.72f), new Vector2(0.95f, 0.82f), Vector2.zero, Vector2.zero);
+        for (int i = 0; i < 5; i++)
+        {
+            var sb = Btn($"ShopBtn_{i}", shopCard, "...", Palette.WallPanel, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 92f - i * 62f), new Vector2(460f, 52f), 22f);
+            ui.shopBuyButtons[i] = sb;
+            ui.shopButtonLabels[i] = sb.GetComponentInChildren<TextMeshProUGUI>();
+        }
+        ui.closeShopButton = Btn("CloseShopBtn", shopCard, "BACK", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -218f), new Vector2(240f, 54f), 24f);
+        shop.gameObject.SetActive(false);
 
         // --- HUD ---
         var hud = new GameObject("HUDPanel", typeof(RectTransform)).GetComponent<RectTransform>();

@@ -27,8 +27,14 @@ namespace LostPassenger.Roguelike
         public GameObject endedPanel;
         public RectTransform popupContainer;
 
-        [Header("Title")]
+        [Header("Title & Meta-Shop")]
         public Button playButton;
+        public Button openShopButton;
+        public Button closeShopButton;
+        public GameObject shopPanel;
+        public TextMeshProUGUI bankText;
+        public Button[] shopBuyButtons = new Button[5];
+        public TextMeshProUGUI[] shopButtonLabels = new TextMeshProUGUI[5];
         public TextMeshProUGUI promptText;
 
         [Header("HUD")]
@@ -99,6 +105,20 @@ namespace LostPassenger.Roguelike
         private void WireButtons()
         {
             if (playButton != null) playButton.onClick.AddListener(() => director?.StartRun());
+            if (openShopButton != null) openShopButton.onClick.AddListener(() => ShowShop(true));
+            if (closeShopButton != null) closeShopButton.onClick.AddListener(() => ShowShop(false));
+            MetaUpgradeId[] ids = { MetaUpgradeId.Damage, MetaUpgradeId.MaxHp, MetaUpgradeId.Magnet, MetaUpgradeId.Speed, MetaUpgradeId.StartBag };
+            for (int i = 0; i < shopBuyButtons.Length && i < ids.Length; i++)
+            {
+                var captured = ids[i];
+                if (shopBuyButtons[i] != null)
+                    shopBuyButtons[i].onClick.AddListener(() =>
+                    {
+                        if (MetaShop.TryBuy(captured)) ProceduralAudio.Instance?.PlayStart();
+                        RefreshShop();
+                    });
+            }
+            RefreshShop();
             if (pauseButton != null) pauseButton.onClick.AddListener(() => director?.TogglePause());
             if (resumeButton != null) resumeButton.onClick.AddListener(() => director?.TogglePause());
             if (openSettingsButton != null) openSettingsButton.onClick.AddListener(() => ShowSettings(true));
@@ -125,6 +145,28 @@ namespace LostPassenger.Roguelike
             }
         }
 
+        private void ShowShop(bool open)
+        {
+            if (shopPanel != null) shopPanel.SetActive(open);
+            RefreshShop();
+        }
+
+        private void RefreshShop()
+        {
+            if (bankText != null) bankText.text = $"2 ZILLA BANK: {MetaShop.Bank}";
+            MetaUpgradeId[] ids = { MetaUpgradeId.Damage, MetaUpgradeId.MaxHp, MetaUpgradeId.Magnet, MetaUpgradeId.Speed, MetaUpgradeId.StartBag };
+            string[] names = { "+14% DMG", "+20 MAX HP", "+22% MAGNET", "+8% SPEED", "START BAG" };
+            for (int i = 0; i < shopButtonLabels.Length && i < ids.Length; i++)
+            {
+                if (shopButtonLabels[i] == null) continue;
+                int lvl = MetaShop.GetLevel(ids[i]);
+                int max = MetaShop.GetMaxLevel(ids[i]);
+                shopButtonLabels[i].text = lvl >= max
+                    ? $"{names[i]} (MAX)"
+                    : $"{names[i]}  L{lvl + 1}  [{MetaShop.GetCost(ids[i])}Z]";
+            }
+        }
+
         private void ShowSettings(bool open)
         {
             if (settingsPanel != null) settingsPanel.SetActive(open);
@@ -134,6 +176,8 @@ namespace LostPassenger.Roguelike
         private void OnStateChanged(ArenaState state)
         {
             if (titlePanel != null) titlePanel.SetActive(state == ArenaState.Ready);
+            if (shopPanel != null) shopPanel.SetActive(false);
+            if (state == ArenaState.Ready) RefreshShop();
             if (hudPanel != null) hudPanel.SetActive(state == ArenaState.Running || state == ArenaState.LevelUp);
             if (levelUpPanel != null) levelUpPanel.SetActive(state == ArenaState.LevelUp);
             if (pausePanel != null) pausePanel.SetActive(state == ArenaState.Paused);
@@ -153,7 +197,7 @@ namespace LostPassenger.Roguelike
                 {
                     endStatsText.text =
                         $"Level: {director.Level}   |   Kills: {director.Kills}   |   Time: {director.RunTime:0}s\n" +
-                        $"Legend Score: {director.LegendScore}   |   Best: {director.BestLegendScore}";
+                        $"Legend Score: {director.LegendScore}   |   Best: {director.BestLegendScore}   |   Bank: {MetaShop.Bank}Z";
                 }
             }
         }
