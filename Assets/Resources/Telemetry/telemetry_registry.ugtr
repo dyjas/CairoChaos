@@ -1,0 +1,120 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/insights/telemetry-registry.schema.json",
+  "schema_version": "1.0-draft",
+  "project": {
+    "unity_project_id": "46fc8afd-579c-4329-80c3-3ed9d9fe5939",
+    "app_version": "0.1.0",
+    "audience": "general",
+    "identity": {
+      "source": "ugs_authentication",
+      "note": "Anonymous player authentication scaffolded by unity projects create"
+    }
+  },
+  "profile": {
+    "progression_topology": "chapter_episodic",
+    "session_cadence": "bite_size",
+    "appointment_pressure": false,
+    "economy_structure": ["none"],
+    "monetization": ["none"],
+    "social_fabric": "solo",
+    "content_model": {
+      "authorship": "authored",
+      "delivery": "static"
+    },
+    "skill_expression": "execution_twitch",
+    "player_role": "symmetric",
+    "consent_surfaces": ["none"],
+    "declared_by": "agent",
+    "confidence_notes": "Chapter 1 Frankfurt Last Call is built as the first chapter; Chapters 2 and 3 are planned future chapters."
+  },
+  "screens": [
+    {
+      "id": "scr_title",
+      "name": "Title",
+      "kind": "menu",
+      "unity_ref": {
+        "scene": "Assets/Scenes/Chapter1_Frankfurt.unity",
+        "class": "LostPassenger.UI.GameShellUI",
+        "object_path": "GameShellCanvas/SafeAreaRoot/TitlePanel"
+      },
+      "nav_edges": ["scr_hud"]
+    },
+    {
+      "id": "scr_hud",
+      "name": "Gameplay HUD",
+      "kind": "hud",
+      "unity_ref": {
+        "scene": "Assets/Scenes/Chapter1_Frankfurt.unity",
+        "class": "LostPassenger.UI.GameShellUI",
+        "object_path": "GameShellCanvas/SafeAreaRoot/HUDPanel"
+      },
+      "nav_edges": ["scr_pause", "scr_win", "scr_lose"]
+    },
+    {
+      "id": "scr_pause",
+      "name": "Pause",
+      "kind": "overlay",
+      "unity_ref": {
+        "scene": "Assets/Scenes/Chapter1_Frankfurt.unity",
+        "class": "LostPassenger.UI.GameShellUI",
+        "object_path": "GameShellCanvas/SafeAreaRoot/PausePanel"
+      },
+      "nav_edges": ["scr_hud", "scr_settings", "scr_title"]
+    },
+    {
+      "id": "scr_settings",
+      "name": "Settings",
+      "kind": "overlay",
+      "unity_ref": {
+        "scene": "Assets/Scenes/Chapter1_Frankfurt.unity",
+        "class": "LostPassenger.UI.GameShellUI",
+        "object_path": "GameShellCanvas/SafeAreaRoot/SettingsPanel"
+      },
+      "nav_edges": ["scr_pause"]
+    },
+    {
+      "id": "scr_win",
+      "name": "Chapter Complete (Boarded)",
+      "kind": "overlay",
+      "unity_ref": {
+        "scene": "Assets/Scenes/Chapter1_Frankfurt.unity",
+        "class": "LostPassenger.UI.GameShellUI",
+        "object_path": "GameShellCanvas/SafeAreaRoot/EndedPanel/WinCard"
+      },
+      "nav_edges": ["scr_hud", "scr_title"]
+    },
+    {
+      "id": "scr_lose",
+      "name": "Flight Departed",
+      "kind": "overlay",
+      "unity_ref": {
+        "scene": "Assets/Scenes/Chapter1_Frankfurt.unity",
+        "class": "LostPassenger.UI.GameShellUI",
+        "object_path": "GameShellCanvas/SafeAreaRoot/EndedPanel/LosePhoneCard"
+      },
+      "nav_edges": ["scr_hud", "scr_title"]
+    }
+  ],
+  "modes": [
+    {
+      "id": "mode_chapter",
+      "name": "Story Chapter"
+    }
+  ],
+  "progression": {
+    "structure": "linear",
+    "nodes": [
+      {
+        "id": "node_ch1_frankfurt",
+        "name": "Chapter 1: Frankfurt Last Call",
+        "ordinal": 1,
+        "difficulty": "normal",
+        "objectives_total": 1
+      }
+    ]
+  },
+  "dynamic": {
+    "enabled": false,
+    "entity_types": []
+  }
+}

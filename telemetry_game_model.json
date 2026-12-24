@@ -1,0 +1,126 @@
+{
+  "fingerprint": {
+    "script_count": 24,
+    "newest_script_mtime": "2026-12-24T11:39:14Z",
+    "count_rule": "all .cs under Assets/ incl. Plugins/, excl. Library/"
+  },
+  "bus": {
+    "present": true,
+    "class": "LostPassenger.Core.GameLoop",
+    "kind": "instance_event_bus",
+    "evidence": "Assets/Scripts/Core/GameLoop.cs:67 (public event Action<RunState> StateChanged;)",
+    "events": [
+      {
+        "name": "StateChanged",
+        "evidence": "Assets/Scripts/Core/GameLoop.cs:67 (public event Action<RunState> StateChanged;)"
+      },
+      {
+        "name": "SuitcaseBumped",
+        "evidence": "Assets/Scripts/Core/GameLoop.cs:71 (public event Action SuitcaseBumped;)"
+      },
+      {
+        "name": "WetFloorSlipped",
+        "evidence": "Assets/Scripts/Core/GameLoop.cs:72 (public event Action WetFloorSlipped;)"
+      },
+      {
+        "name": "BathroomUsed",
+        "evidence": "Assets/Scripts/Core/GameLoop.cs:73 (public event Action BathroomUsed;)"
+      },
+      {
+        "name": "UrgentBladderEntered",
+        "evidence": "Assets/Scripts/Core/GameLoop.cs:76 (public event Action UrgentBladderEntered;)"
+      }
+    ],
+    "checked": "grep event Action / EventBus / Signal / Messenger across Assets/Scripts/"
+  },
+  "existing_analytics": [],
+  "state_owners": [
+    {
+      "class": "LostPassenger.Core.GameLoop",
+      "owns": "run state (Ready, Running, Paused, Won, Lost), boarding timer, bladder meter, trip stats",
+      "evidence": "Assets/Scripts/Core/GameLoop.cs:144 (public void StartRun())",
+      "file": "Assets/Scripts/Core/GameLoop.cs"
+    }
+  ],
+  "screens": [
+    {
+      "id": "scr_title",
+      "kind": "menu",
+      "evidence": "Assets/Scripts/UI/GameShellUI.cs:183 (titlePanel.SetActive(state == RunState.Ready);)"
+    },
+    {
+      "id": "scr_hud",
+      "kind": "hud",
+      "evidence": "Assets/Scripts/UI/GameShellUI.cs:184 (hudPanel.SetActive(state == RunState.Running);)"
+    },
+    {
+      "id": "scr_pause",
+      "kind": "overlay",
+      "evidence": "Assets/Scripts/UI/GameShellUI.cs:185 (pausePanel.SetActive(state == RunState.Paused);)"
+    },
+    {
+      "id": "scr_settings",
+      "kind": "overlay",
+      "evidence": "Assets/Scripts/UI/GameShellUI.cs:177 (settingsPanel.SetActive(open);)"
+    },
+    {
+      "id": "scr_win",
+      "kind": "overlay",
+      "evidence": "Assets/Scripts/UI/GameShellUI.cs:188 (winCard.SetActive(state == RunState.Won);)"
+    },
+    {
+      "id": "scr_lose",
+      "kind": "overlay",
+      "evidence": "Assets/Scripts/UI/GameShellUI.cs:189 (losePhoneCard.SetActive(state == RunState.Lost);)"
+    }
+  ],
+  "modes": [
+    {
+      "id": "mode_chapter",
+      "evidence": "Assets/Scripts/Core/ChapterConfig.cs:14 (public string chapterId = \"ch1_frankfurt\";)"
+    }
+  ],
+  "progression": {
+    "topology_candidate": "chapter_episodic",
+    "checked": "Assets/Scripts/Core/ChapterConfig.cs defines per-chapter configs; Chapter 1 Frankfurt built",
+    "evidence": "Assets/Scripts/Core/ChapterConfig.cs:14 (public string chapterId = \"ch1_frankfurt\";)",
+    "nodes": [
+      {
+        "id": "node_ch1_frankfurt",
+        "evidence": "Assets/Scripts/Core/ChapterConfig.cs:14 (public string chapterId = \"ch1_frankfurt\";)"
+      }
+    ]
+  },
+  "resources": [],
+  "products": [],
+  "ad_placements": [],
+  "flows": [],
+  "settings": [
+    {
+      "name": "music_volume",
+      "evidence": "Assets/Scripts/Audio/ProceduralAudio.cs:70 (public void SetMusicVolume(float value))"
+    },
+    {
+      "name": "sfx_volume",
+      "evidence": "Assets/Scripts/Audio/ProceduralAudio.cs:77 (public void SetSfxVolume(float value))"
+    }
+  ],
+  "identity": {
+    "posture": "unity_auth",
+    "checked": "Assets/PlayerAuthentication/PlayerAuthentication.cs initializes UnityServices and signs in anonymously",
+    "evidence": "Assets/PlayerAuthentication/PlayerAuthentication.cs:46 (await AuthenticationService.Instance.SignInAnonymouslyAsync();)"
+  },
+  "native_surfaces": [],
+  "iap": {
+    "surface": "none",
+    "unity_iap_version": "",
+    "callback_sites": []
+  },
+  "unknowns": [
+    {
+      "question": "Future chapters (Chapter 2 Wrong Currency, Chapter 3 Wild Cairo) not yet authored",
+      "section": "progression",
+      "checked": "Only Chapter1_Frankfurt.unity exists in Assets/Scenes/"
+    }
+  ]
+}
