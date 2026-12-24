@@ -207,7 +207,10 @@ namespace LostPassenger.Roguelike
             if (dir == null || dir.State != ArenaState.Running) return;
             if (dashTimer > 0f || dashCooldownTimer > 0f) return;
 
-            Vector3 desired = new Vector3(moveInput.x, 0f, moveInput.y);
+            Vector3 rawMove = new Vector3(moveInput.x, 0f, moveInput.y);
+            Vector3 desired = (dir.cameraRig != null)
+                ? Quaternion.Euler(0f, dir.cameraRig.Yaw, 0f) * rawMove
+                : rawMove;
             dashDir = desired.sqrMagnitude > 0.05f ? desired.normalized : lastMoveDir;
             dashTimer = dashDuration + dir.SandalsDashBonus * 0.04f;
             dashCooldownTimer = Mathf.Max(0.55f, baseDashCooldown / dir.FireRateMultiplier);
@@ -243,7 +246,10 @@ namespace LostPassenger.Roguelike
             }
             else if (!isSlamming)
             {
-                Vector3 move = new Vector3(moveInput.x, 0f, moveInput.y);
+                Vector3 raw = new Vector3(moveInput.x, 0f, moveInput.y);
+                Vector3 move = (dir.cameraRig != null)
+                    ? Quaternion.Euler(0f, dir.cameraRig.Yaw, 0f) * raw
+                    : raw;
                 mag = Mathf.Clamp01(move.magnitude);
                 if (mag > 0.04f)
                 {

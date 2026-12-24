@@ -338,8 +338,8 @@ namespace LostPassenger.Roguelike
                     float cd = director.peter.DashCooldownRemaining;
                     string dashState = cd <= 0.01f ? "SHIFT: DASH" : $"DASH {cd:0.0}s";
                     dashText.text = director.peter.IsGrounded
-                        ? $"SPACE: JUMP  •  {dashState}  •  E: CAM"
-                        : $"C / CLICK: SLAM BONK!  •  {dashState}";
+                        ? $"SPACE: JUMP  •  {dashState}  •  Q/R/RMB: ORBIT  •  E: CAM"
+                        : $"C/CLICK: SLAM BONK!  •  {dashState}";
                     dashText.color = director.peter.IsGrounded
                         ? (cd <= 0.01f ? Palette.PropTealLight : Palette.MutedText)
                         : Palette.AccentGold;
