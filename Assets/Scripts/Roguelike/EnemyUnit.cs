@@ -9,6 +9,8 @@ namespace LostPassenger.Roguelike
         Suitcase,
         CigScammer,
         ParanoidEye,
+        Scarab,
+        TukTuk,
         BossHustler
     }
 
@@ -149,18 +151,18 @@ namespace LostPassenger.Roguelike
             }
         }
 
-        public void TakeDamage(float amount, Vector3 sourcePos, float knockForce = 6f)
+        public void TakeDamage(float amount, Vector3 sourcePos, float knockForce = 6f, bool isCrit = false)
         {
             if (IsDead) return;
             CurrentHp -= amount;
             Vector3 push = transform.position - sourcePos;
             push.y = 0f;
             if (push.sqrMagnitude < 0.001f) push = -transform.forward;
-            knockVel = push.normalized * (kind == EnemyKind.BossHustler ? knockForce * 0.28f : knockForce);
+            knockVel = push.normalized * (kind == EnemyKind.BossHustler ? knockForce * 0.25f : knockForce);
 
-            flashTimer = 0.1f;
+            flashTimer = 0.09f;
             SetTint(flash: true);
-            ArenaDirector.Instance?.OnEnemyHit(transform.position, amount);
+            ArenaDirector.Instance?.OnEnemyHit(transform.position, amount, isCrit);
 
             if (CurrentHp <= 0f)
             {

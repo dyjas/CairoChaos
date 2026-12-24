@@ -13,7 +13,15 @@ namespace LostPassenger.Roguelike
         HashishParanoia,
         FreePita,
         SparklingWater,
-        NoEsim
+        NoEsim,
+        CasperCard,
+        CamelTaxi,
+        MathTrick,
+        WrongGateSprint,
+        AirportCoffee,
+        StolenSandals,
+        EgyptianSunscreen,
+        MagneticPassport
     }
 
     [Serializable]

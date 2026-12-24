@@ -18,10 +18,11 @@ namespace LostPassenger.Roguelike
     }
 
     /// <summary>
-    /// Core Megabonk / Isaac-style roguelike director for Lost Passenger:
-    /// escalating waves of suitcases, $10 cig scammers, and paranoid eyeballs;
-    /// magnetic Zilla XP coins; 1-of-3 level-up upgrade picker; $10 Cig Hustler Boss;
-    /// and Legend Score calculation!
+    /// Full SWARM Megabonk-style roguelike director:
+    /// - Up to 160 simultaneous enemies (Suitcases, Scarabs, Tuk-Tuks, $10 Cig Scammers, Paranoid Eyes, $10 Cig Hustler Boss)
+    /// - 18 hilarious Peter Rubclub upgrades (weapons, passives, dashes, cursed items!)
+    /// - Rare global XP Magnet & Free Pita Heal drops
+    /// - Floating damage numbers (bold gold crits!), kill combo counter, paranoia edge tint!
     /// </summary>
     public class ArenaDirector : MonoBehaviour
     {
@@ -30,8 +31,9 @@ namespace LostPassenger.Roguelike
         [Header("Arena Bounds")]
         public float arenaHalfWidth = 22f;
         public float arenaHalfLength = 22f;
-        public float runDurationSeconds = 110f;
-        public float bossSpawnTime = 52f;
+        public float runDurationSeconds = 115f;
+        public float bossSpawnTime = 46f;
+        public int maxEnemies = 160;
 
         [Header("References")]
         public Transform peterTransform;
@@ -41,10 +43,12 @@ namespace LostPassenger.Roguelike
         public CigarAuraWeapon cigarWeapon;
         public PerfumePulseWeapon perfumeWeapon;
         public AutoThrowWeapon throwWeapon;
+        public LightningStrikeWeapon lightningWeapon;
         public ParticleSystem burstParticles;
 
         [Header("Materials")]
         public Material xpCoinMaterial;
+        public Material magnetMaterial;
         public Material suitBlueMat;
         public Material suitPlumMat;
         public Material suitOrangeMat;
@@ -57,6 +61,7 @@ namespace LostPassenger.Roguelike
         public Material goldMat;
         public Material shadowMat;
         public Material bottleMat;
+        public Material tealMat;
 
         public Color BottleColor => Palette.PropTealLight;
 
@@ -70,8 +75,15 @@ namespace LostPassenger.Roguelike
         [SerializeField] private int xpToNext = 5;
         [SerializeField] private int kills;
         [SerializeField] private int legendScore;
+        [SerializeField] private int killCombo;
         [SerializeField] private int paranoiaStacks;
         [SerializeField] private int usdStacks;
+        [SerializeField] private int coffeeStacks;
+        [SerializeField] private int camelTaxiStacks;
+        [SerializeField] private int mathTrickStacks;
+        [SerializeField] private int sandalsStacks;
+        [SerializeField] private int sunscreenStacks;
+        [SerializeField] private int magnetPassportStacks;
         [SerializeField] private bool hasNoEsim;
         [SerializeField] private bool bossSpawned;
         [SerializeField] private bool bossDefeated;
@@ -86,18 +98,21 @@ namespace LostPassenger.Roguelike
         public int XpToNext => xpToNext;
         public float XpNormalized => xpToNext > 0 ? Mathf.Clamp01((float)xp / xpToNext) : 0f;
         public int Kills => kills;
+        public int KillCombo => killCombo;
         public int LegendScore => legendScore;
         public int ParanoiaStacks => paranoiaStacks;
+        public int SandalsDashBonus => sandalsStacks;
         public bool BossSpawned => bossSpawned;
         public bool BossDefeated => bossDefeated;
         public EnemyUnit ActiveBoss { get; private set; }
 
-        // Computed multipliers from Peter's absurd upgrades!
+        // Computed multipliers from all 18 Peter upgrades!
         public float DamageMultiplier => 1f + usdStacks * 0.25f + paranoiaStacks * 0.22f + (hasNoEsim ? 0.35f : 0f);
-        public float SpeedMultiplier => 1f + paranoiaStacks * 0.16f;
-        public float FireRateMultiplier => 1f + paranoiaStacks * 0.22f + usdStacks * 0.08f;
-        public float MagnetMultiplier => 1f + GetLevel(UpgradeId.TwoZilla) * 0.18f + (hasNoEsim ? 0.25f : 0f);
-        public float ScoreMultiplier => 1f + paranoiaStacks * 0.35f + (hasNoEsim ? 0.5f : 0f);
+        public float SpeedMultiplier => 1f + paranoiaStacks * 0.14f + camelTaxiStacks * 0.24f;
+        public float FireRateMultiplier => 1f + paranoiaStacks * 0.20f + usdStacks * 0.08f + coffeeStacks * 0.22f;
+        public float MagnetMultiplier => 1f + GetLevel(UpgradeId.TwoZilla) * 0.18f + magnetPassportStacks * 0.60f + (hasNoEsim ? 0.25f : 0f);
+        public float CritChance => Mathf.Clamp(0.08f + mathTrickStacks * 0.15f, 0f, 0.85f);
+        public float ScoreMultiplier => 1f + paranoiaStacks * 0.35f + (hasNoEsim ? 0.50f : 0f);
 
         public readonly List<UpgradeDefinition> Catalog = new List<UpgradeDefinition>();
         public readonly Dictionary<UpgradeId, int> UpgradeLevels = new Dictionary<UpgradeId, int>();
@@ -106,17 +121,24 @@ namespace LostPassenger.Roguelike
         public event Action<ArenaState> StateChanged;
         public event Action<List<UpgradeDefinition>> LevelUpChoicesReady;
         public event Action<string, Vector3, Color> PopupRequested;
+        public event Action<Vector3, string, Color, float> DamageNumberRequested;
 
         private float spawnTimer;
         private float invulnTimer;
+        private float comboTimer;
+        private float regenAccum;
         private int xpCombo;
         private float xpComboTimer;
+        private float dmgPopupThrottle;
+
         private AudioSource sfx;
         private AudioClip coinClip;
         private AudioClip hitClip;
         private AudioClip blastClip;
         private AudioClip levelClip;
         private AudioClip bossClip;
+        private AudioClip dashClip;
+        private AudioClip magnetClip;
 
         private void Awake()
         {
@@ -142,15 +164,23 @@ namespace LostPassenger.Roguelike
         {
             Catalog.Clear();
             Catalog.Add(new UpgradeDefinition(UpgradeId.TwoZilla, "2 ZILLA COIN", "WEAPON", "Auto-throws spinning Zilla coins + wider XP magnet!"));
-            Catalog.Add(new UpgradeDefinition(UpgradeId.LostBags, "LOST BAGS", "WEAPON", "Your friends' suitcases orbit & BONK scammers!"));
-            Catalog.Add(new UpgradeDefinition(UpgradeId.DutyFreeBottle, "DUTY FREE BOTTLE", "WEAPON", "Hurls explosive Duty Free bottles! Splash AoE!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.LostBags, "LOST BAGS", "WEAPON", "Your friends' suitcases orbit & BONK scammers!", maxLevel: 6));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.DutyFreeBottle, "DUTY FREE BOTTLE", "WEAPON", "Hurls bottles that splash into burning puddles!"));
             Catalog.Add(new UpgradeDefinition(UpgradeId.MysteryCigar, "MYSTERY CIGAR", "AURA", "Bought in Poland for no reason. Burns nearby foes."));
             Catalog.Add(new UpgradeDefinition(UpgradeId.SiriPerfume, "SIRI'S PERFUME", "BLAST", "Periodic giant perfume cloud knocks foes away!"));
-            Catalog.Add(new UpgradeDefinition(UpgradeId.OnlyUsd, "ONLY US DOLLARS", "PASSIVE", "Wrong currency! +25% DMG & +8% fire rate per stack."));
-            Catalog.Add(new UpgradeDefinition(UpgradeId.HashishParanoia, "HASHISH (GLUTTON)", "CURSED", "+22% DMG, +22% rate, +16% SPD... but EYES STARE!", isCursed: true, maxLevel: 3));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.CasperCard, "CASPER'S CARD", "LIGHTNING", "Calls down receipt lightning strikes from the sky!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.WrongGateSprint, "WRONG GATE SPRINT", "DASH", "Fires a blazing fan of boarding passes when dashing!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.OnlyUsd, "ONLY US DOLLARS", "PASSIVE", "Wrong currency! +25% DMG & +8% fire rate."));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.MathTrick, "$2 MATH TRICK", "CRIT", "+15% Crit Chance! Massive gold 2.3x hits!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.AirportCoffee, "AIRPORT COFFEE", "SPEED", "+22% fire rate & faster Spacebar Dash!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.CamelTaxi, "CAMEL TAXI", "SPEED", "+24% move speed & dash flattens nearby foes!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.StolenSandals, "STOLEN SANDALS", "DASH", "Longer, faster Spacebar Dash dodge!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.EgyptianSunscreen, "SUNSCREEN SPF90", "SURVIVE", "+20 Max HP & +1.8 HP/s passive regen!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.MagneticPassport, "MAGNET PASSPORT", "LOOT", "+60% XP magnet radius & pulls coin waves!"));
             Catalog.Add(new UpgradeDefinition(UpgradeId.FreePita, "FREE PITA", "HEAL", "Waiter brought free pita! Heal +35 HP & +15 Max HP."));
-            Catalog.Add(new UpgradeDefinition(UpgradeId.SparklingWater, "SPARKLING WATER", "BOLD", "Casper pays! Full HP heal + huge Legend Score boost!"));
-            Catalog.Add(new UpgradeDefinition(UpgradeId.NoEsim, "NO eSIM", "CURSED", "Zero signal in Cairo! +35% DMG & +50% Legend Score!", isCursed: true, maxLevel: 1));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.SparklingWater, "SPARKLING WATER", "BOLD", "Casper pays! Full HP heal + +650 Legend Score!"));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.HashishParanoia, "HASHISH (GLUTTON)", "CURSED", "+22% DMG/rate, +14% SPD... EYES STARE!", isCursed: true, maxLevel: 3));
+            Catalog.Add(new UpgradeDefinition(UpgradeId.NoEsim, "NO eSIM", "CURSED", "Zero signal in Cairo! +35% DMG & +50% Score!", isCursed: true, maxLevel: 1));
         }
 
         private void BuildExtraAudio()
@@ -158,9 +188,11 @@ namespace LostPassenger.Roguelike
             sfx = gameObject.AddComponent<AudioSource>();
             sfx.spatialBlend = 0f;
             sfx.playOnAwake = false;
-            coinClip = MakeTone(0.08f, 920f, 1380f);
-            hitClip = MakeTone(0.07f, 240f, 100f);
-            blastClip = MakeTone(0.24f, 440f, 110f);
+            coinClip = MakeTone(0.075f, 940f, 1440f);
+            hitClip = MakeTone(0.06f, 250f, 105f);
+            blastClip = MakeTone(0.24f, 440f, 100f);
+            dashClip = MakeTone(0.14f, 680f, 240f);
+            magnetClip = MakeChord(new[] { 659.25f, 880f, 1174.66f, 1567.98f }, 0.08f);
             levelClip = MakeChord(new[] { 523.25f, 659.25f, 783.99f, 1046.5f }, 0.11f);
             bossClip = MakeChord(new[] { 196f, 185f, 146.8f }, 0.22f);
         }
@@ -213,11 +245,22 @@ namespace LostPassenger.Roguelike
             sfx.PlayOneShot(clip);
         }
 
-        public void PlayThrowSound() => PlayClip(hitClip, 0.2f, 1.85f);
+        public void PlayThrowSound() => PlayClip(hitClip, 0.16f, 1.9f);
 
         public int GetLevel(UpgradeId id)
         {
             return UpgradeLevels.TryGetValue(id, out int lvl) ? lvl : 0;
+        }
+
+        public string GetActiveLoadoutSummary()
+        {
+            var list = new List<string>();
+            foreach (var kv in UpgradeLevels)
+            {
+                if (kv.Value <= 0) continue;
+                list.Add($"{kv.Key}:{kv.Value}");
+            }
+            return list.Count > 0 ? string.Join("  ", list) : "2 Zilla";
         }
 
         public void StartRun()
@@ -225,6 +268,8 @@ namespace LostPassenger.Roguelike
             Time.timeScale = 1f;
             SetState(ArenaState.Running);
             ProceduralAudio.Instance?.PlayStart();
+            // Kick off with an instant exciting mini-swarm!
+            for (int i = 0; i < 8; i++) SpawnRandomEnemy();
         }
 
         public void TogglePause()
@@ -245,6 +290,7 @@ namespace LostPassenger.Roguelike
         {
             Time.timeScale = 1f;
             EnemyUnit.Active.Clear();
+            XpGem.Active.Clear();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
@@ -263,44 +309,69 @@ namespace LostPassenger.Roguelike
             float dt = Time.deltaTime;
             runTime += dt;
             if (invulnTimer > 0f) invulnTimer -= dt;
+            if (dmgPopupThrottle > 0f) dmgPopupThrottle -= dt;
+
+            if (comboTimer > 0f)
+            {
+                comboTimer -= dt;
+                if (comboTimer <= 0f) killCombo = 0;
+            }
             if (xpComboTimer > 0f)
             {
                 xpComboTimer -= dt;
                 if (xpComboTimer <= 0f) xpCombo = 0;
             }
 
-            // Spawn waves escalating over time!
-            float spawnInterval = Mathf.Max(0.32f, 1.15f - (runTime / runDurationSeconds) * 0.78f);
-            spawnTimer += dt;
-            if (spawnTimer >= spawnInterval && EnemyUnit.Active.Count < 48)
+            if (sunscreenStacks > 0 && hp < maxHp)
             {
-                spawnTimer = 0f;
-                int waveCount = 1 + (runTime > 20f ? 1 : 0) + (runTime > 65f ? 1 : 0);
-                for (int i = 0; i < waveCount; i++) SpawnRandomEnemy();
+                regenAccum += dt * (1.8f * sunscreenStacks);
+                if (regenAccum >= 1f)
+                {
+                    hp = Mathf.Min(maxHp, hp + 1f);
+                    regenAccum -= 1f;
+                }
             }
 
-            // Spawn THE $10 CIG HUSTLER Boss!
+            // TRUE SWARM escalation! Big juicy ring clusters!
+            float spawnInterval = Mathf.Max(0.28f, 0.95f - (runTime / runDurationSeconds) * 0.62f);
+            spawnTimer += dt;
+            if (spawnTimer >= spawnInterval && EnemyUnit.Active.Count < maxEnemies)
+            {
+                spawnTimer = 0f;
+                int swarmSize = 3 + Mathf.FloorToInt(runTime / 14f);
+                swarmSize = Mathf.Min(swarmSize, maxEnemies - EnemyUnit.Active.Count);
+                for (int i = 0; i < swarmSize; i++) SpawnRandomEnemy();
+            }
+
             if (!bossSpawned && runTime >= bossSpawnTime)
             {
                 ForceBossSpawn();
             }
 
-            // Win when timer hits 0 OR boss is defeated after spawning!
             if (runTime >= runDurationSeconds || (bossDefeated && runTime >= bossSpawnTime + 2f))
             {
                 Win();
             }
         }
 
+        public void ForceSwarmBurst(int count = 20)
+        {
+            for (int i = 0; i < count && EnemyUnit.Active.Count < maxEnemies; i++)
+            {
+                SpawnRandomEnemy();
+            }
+            PopupRequested?.Invoke("SWARM INCOMING!", peterTransform.position + Vector3.up * 3f, Palette.HazardOrange);
+        }
+
         public void ForceBossSpawn()
         {
             if (bossSpawned) return;
             bossSpawned = true;
-            Vector3 pos = GetSpawnPointAroundPeter(12f);
+            Vector3 pos = GetSpawnPointAroundPeter(11.5f);
             ActiveBoss = SpawnEnemy(EnemyKind.BossHustler, pos);
-            PlayClip(bossClip, 0.9f, 1f);
-            cameraRig?.AddShake(0.75f);
-            PopupRequested?.Invoke("BOSS: $10 CIG HUSTLER!", pos + Vector3.up * 3.2f, Palette.HazardRed);
+            PlayClip(bossClip, 0.95f, 1f);
+            cameraRig?.AddShake(0.85f);
+            PopupRequested?.Invoke("BOSS: $10 CIG HUSTLER!", pos + Vector3.up * 3.5f, Palette.HazardRed);
         }
 
         private Vector3 GetSpawnPointAroundPeter(float radius)
@@ -315,12 +386,16 @@ namespace LostPassenger.Roguelike
 
         private void SpawnRandomEnemy()
         {
-            Vector3 pos = GetSpawnPointAroundPeter(UnityEngine.Random.Range(10.5f, 14.5f));
+            Vector3 pos = GetSpawnPointAroundPeter(UnityEngine.Random.Range(10f, 15.5f));
             float roll = UnityEngine.Random.value;
             EnemyKind kind;
-            if (paranoiaStacks > 0 && roll < 0.28f + paranoiaStacks * 0.1f)
+            if (paranoiaStacks > 0 && roll < 0.24f + paranoiaStacks * 0.08f)
                 kind = EnemyKind.ParanoidEye;
-            else if (runTime > 12f && roll < 0.62f)
+            else if (runTime > 16f && roll < 0.42f)
+                kind = EnemyKind.TukTuk;
+            else if (roll < 0.65f)
+                kind = EnemyKind.Scarab;
+            else if (roll < 0.85f)
                 kind = EnemyKind.CigScammer;
             else
                 kind = EnemyKind.Suitcase;
@@ -332,36 +407,53 @@ namespace LostPassenger.Roguelike
             var go = new GameObject($"Enemy_{kind}");
             go.transform.position = pos;
             var e = go.AddComponent<EnemyUnit>();
-            float scaleMult = 1f + (runTime / 110f) * 0.55f;
+            float scaleMult = 1f + (runTime / 115f) * 0.55f;
 
-            if (kind == EnemyKind.Suitcase)
+            if (kind == EnemyKind.Scarab)
+            {
+                // Fast tiny swarm critters! So satisfying to shred in bunches!
+                MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 0.35f, 0f), new Vector3(0.75f, 0.42f, 0.9f), suitOrangeMat);
+                MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 0.42f, 0.38f), new Vector3(0.32f, 0.28f, 0.32f), shadowMat);
+                e.Initialize(kind, 12f * scaleMult, 3.7f, 5f, 1, 15, 1, 0.52f);
+            }
+            else if (kind == EnemyKind.Suitcase)
             {
                 var body = MakePrim(PrimitiveType.Cube, go.transform, new Vector3(0f, 0.55f, 0f), new Vector3(0.75f, 0.9f, 1.15f),
                     UnityEngine.Random.value < 0.5f ? suitBlueMat : suitPlumMat);
                 MakePrim(PrimitiveType.Cube, body.transform, new Vector3(0f, 0.65f, 0f), new Vector3(0.25f, 0.45f, 0.4f), shadowMat);
-                e.Initialize(kind, 22f * scaleMult, 2.5f, 8f, 1, 25, 1, 0.72f);
+                MakePrim(PrimitiveType.Cube, body.transform, new Vector3(0.52f, 0f, 0f), new Vector3(0.12f, 0.16f, 0.9f), goldMat);
+                e.Initialize(kind, 22f * scaleMult, 2.6f, 8f, 1, 25, 1, 0.72f);
+            }
+            else if (kind == EnemyKind.TukTuk)
+            {
+                // Speeding Cairo Tuk-Tuk scooter!
+                MakePrim(PrimitiveType.Cube, go.transform, new Vector3(0f, 0.55f, 0f), new Vector3(1.1f, 0.7f, 1.7f), tealMat);
+                MakePrim(PrimitiveType.Cube, go.transform, new Vector3(0f, 1.08f, -0.15f), new Vector3(1.15f, 0.45f, 1.25f), goldMat);
+                MakePrim(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 0.35f, 0.85f), new Vector3(0.4f, 0.25f, 0.4f), shadowMat);
+                e.Initialize(kind, 42f * scaleMult, 4.1f, 12f, 2, 55, 2, 0.95f);
             }
             else if (kind == EnemyKind.CigScammer)
             {
                 MakePrim(PrimitiveType.Capsule, go.transform, new Vector3(0f, 0.9f, 0f), new Vector3(0.65f, 0.72f, 0.65f), scammerCoatMat);
                 MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 1.65f, 0f), new Vector3(0.55f, 0.55f, 0.55f), skinMat);
                 MakePrim(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 1.98f, 0f), new Vector3(0.68f, 0.14f, 0.68f), scammerHatMat);
-                e.Initialize(kind, 34f * scaleMult, 3.25f, 11f, 2, 45, 2, 0.78f);
+                MakePrim(PrimitiveType.Cube, go.transform, new Vector3(0f, 1.68f, 0.24f), new Vector3(0.38f, 0.12f, 0.08f), shadowMat);
+                e.Initialize(kind, 34f * scaleMult, 3.3f, 11f, 2, 45, 2, 0.78f);
             }
             else if (kind == EnemyKind.ParanoidEye)
             {
-                MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 0f, 0f), new Vector3(1.1f, 1.1f, 1.1f), eyeWhiteMat);
-                MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 0f, 0.48f), new Vector3(0.45f, 0.45f, 0.25f), eyePupilMat);
-                e.Initialize(kind, 28f * scaleMult, 3.65f, 12f, 2, 65, 2, 0.8f);
+                MakePrim(PrimitiveType.Sphere, go.transform, Vector3.zero, new Vector3(1.15f, 1.15f, 1.15f), eyeWhiteMat);
+                MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 0f, 0.50f), new Vector3(0.48f, 0.48f, 0.26f), eyePupilMat);
+                e.Initialize(kind, 28f * scaleMult, 3.7f, 12f, 2, 65, 2, 0.8f);
             }
-            else // BossHustler
+            else
             {
+                // BossHustler: Giant crimson-and-gold $10 Cig Hustler!
                 MakePrim(PrimitiveType.Capsule, go.transform, new Vector3(0f, 1.7f, 0f), new Vector3(1.9f, 1.8f, 1.9f), bossMat);
                 MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 3.4f, 0f), new Vector3(1.4f, 1.35f, 1.4f), skinMat);
                 MakePrim(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 4.1f, 0f), new Vector3(1.8f, 0.35f, 1.8f), goldMat);
-                // Giant overpriced cig box!
                 MakePrim(PrimitiveType.Cube, go.transform, new Vector3(1.25f, 1.8f, 0.7f), new Vector3(0.9f, 1.25f, 0.45f), eyeWhiteMat);
-                e.Initialize(kind, 1400f, 2.75f, 18f, 8, 1200, 14, 1.65f);
+                e.Initialize(kind, 1600f, 2.85f, 18f, 8, 1500, 18, 1.65f);
             }
             return e;
         }
@@ -377,47 +469,130 @@ namespace LostPassenger.Roguelike
             return g;
         }
 
-        public void OnEnemyHit(Vector3 pos, float amount)
+        public void OnEnemyHit(Vector3 pos, float amount, bool isCrit = false)
         {
-            PlayClip(hitClip, 0.3f, UnityEngine.Random.Range(0.92f, 1.15f));
-            SpawnBurst(pos + Vector3.up * 0.8f, Palette.AccentGold, 4);
+            PlayClip(hitClip, 0.24f, isCrit ? 1.45f : UnityEngine.Random.Range(0.92f, 1.15f));
+            SpawnBurst(pos + Vector3.up * 0.8f, isCrit ? Palette.AccentGold : Palette.HazardOrange, isCrit ? 8 : 3);
+            if (isCrit || dmgPopupThrottle <= 0f)
+            {
+                dmgPopupThrottle = isCrit ? 0.02f : 0.07f;
+                string txt = isCrit ? $"{Mathf.RoundToInt(amount)}!" : $"{Mathf.RoundToInt(amount)}";
+                DamageNumberRequested?.Invoke(pos + Vector3.up * 1.4f, txt, isCrit ? Palette.AccentGold : Palette.LightText, isCrit ? 1.45f : 1f);
+            }
         }
 
         public void OnEnemyKilled(EnemyUnit e)
         {
             kills++;
-            legendScore += Mathf.RoundToInt(e.scoreValue * ScoreMultiplier);
+            killCombo++;
+            comboTimer = 2.6f;
+            legendScore += Mathf.RoundToInt(e.scoreValue * ScoreMultiplier * (1f + Mathf.Min(1f, killCombo * 0.02f)));
             SpawnBurst(e.transform.position + Vector3.up * 0.8f, e.kind == EnemyKind.BossHustler ? Palette.AccentGold : Palette.HazardOrange,
-                e.kind == EnemyKind.BossHustler ? 45 : 10);
-            cameraRig?.AddShake(e.kind == EnemyKind.BossHustler ? 0.9f : 0.14f);
+                e.kind == EnemyKind.BossHustler ? 60 : 8);
+            cameraRig?.AddShake(e.kind == EnemyKind.BossHustler ? 0.95f : 0.09f);
 
             int count = Mathf.Max(1, e.xpBurstCount);
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < count; i++) SpawnXpCoin(e.transform.position, e.kind == EnemyKind.BossHustler ? 2 : 1);
+
+            // Rare juicy special drops!
+            float dropRoll = UnityEngine.Random.value;
+            if (e.kind == EnemyKind.BossHustler || dropRoll < 0.045f)
             {
-                var gem = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                gem.name = "ZillaXpGem";
-                Destroy(gem.GetComponent<Collider>());
-                gem.transform.position = e.transform.position + Vector3.up * 0.6f;
-                gem.transform.localScale = new Vector3(0.42f, 0.1f, 0.42f);
-                gem.GetComponent<Renderer>().sharedMaterial = xpCoinMaterial;
-                var xg = gem.AddComponent<XpGem>();
-                xg.xpValue = e.kind == EnemyKind.BossHustler ? 2 : 1;
-                xg.scoreValue = 20;
+                SpawnSpecialDrop(PickupKind.XpMagnet, e.transform.position + Vector3.right * 0.7f);
+            }
+            else if (dropRoll < 0.085f && hp < maxHp * 0.9f)
+            {
+                SpawnSpecialDrop(PickupKind.FreePitaHeal, e.transform.position);
             }
 
             if (e.kind == EnemyKind.BossHustler)
             {
                 bossDefeated = true;
                 ActiveBoss = null;
-                PopupRequested?.Invoke("SCAMMER DEFEATED! +1200", e.transform.position + Vector3.up * 3f, Palette.AccentGold);
+                PopupRequested?.Invoke("HUSTLER DEFEATED! +1500", e.transform.position + Vector3.up * 3f, Palette.AccentGold);
             }
+        }
+
+        private void SpawnXpCoin(Vector3 pos, int xpVal)
+        {
+            var gem = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            gem.name = "ZillaXpGem";
+            Destroy(gem.GetComponent<Collider>());
+            gem.transform.position = pos + Vector3.up * 0.6f;
+            gem.transform.localScale = new Vector3(0.42f, 0.1f, 0.42f);
+            gem.GetComponent<Renderer>().sharedMaterial = xpCoinMaterial;
+            var xg = gem.AddComponent<XpGem>();
+            xg.xpValue = xpVal;
+            xg.scoreValue = 20;
+        }
+
+        private void SpawnSpecialDrop(PickupKind kind, Vector3 pos)
+        {
+            var go = GameObject.CreatePrimitive(kind == PickupKind.XpMagnet ? PrimitiveType.Cube : PrimitiveType.Cylinder);
+            go.name = $"Drop_{kind}";
+            Destroy(go.GetComponent<Collider>());
+            go.transform.position = new Vector3(pos.x, 0.8f, pos.z);
+            go.transform.localScale = kind == PickupKind.XpMagnet ? new Vector3(0.55f, 0.55f, 0.55f) : new Vector3(0.75f, 0.18f, 0.75f);
+            if (kind == PickupKind.XpMagnet) go.transform.rotation = Quaternion.Euler(45f, 0f, 45f);
+            go.GetComponent<Renderer>().sharedMaterial = kind == PickupKind.XpMagnet ? magnetMaterial : goldMat;
+            var sp = go.AddComponent<SpecialPickup>();
+            sp.kind = kind;
+        }
+
+        public void TriggerGlobalMagnet(Vector3 pos)
+        {
+            PlayClip(magnetClip, 0.85f, 1f);
+            SpawnBurst(pos, Palette.PropTealLight, 28);
+            cameraRig?.AddShake(0.32f);
+            for (int i = 0; i < XpGem.Active.Count; i++)
+            {
+                if (XpGem.Active[i] != null) XpGem.Active[i].ForceMagnetize();
+            }
+            PopupRequested?.Invoke("2 ZILLA VACUUM!", pos + Vector3.up * 2.2f, Palette.PropTealLight);
+        }
+
+        public void HealPeter(float amount, string label, Vector3 pos)
+        {
+            hp = Mathf.Min(maxHp, hp + amount);
+            PlayClip(levelClip, 0.5f, 1.3f);
+            SpawnBurst(pos, Palette.AccentGold, 16);
+            PopupRequested?.Invoke(label, pos + Vector3.up * 2.2f, Palette.AccentGold);
+        }
+
+        public void OnPeterDash(Vector3 pos, Vector3 dir)
+        {
+            PlayClip(dashClip, 0.45f, 1.15f);
+            SpawnBurst(pos + Vector3.up * 0.4f, Palette.LightText, 12);
+            cameraRig?.AddShake(0.14f);
+            if (camelTaxiStacks > 0)
+            {
+                // Camel Taxi shockwave flattens nearby foes!
+                var enemies = EnemyUnit.Active;
+                for (int i = enemies.Count - 1; i >= 0; i--)
+                {
+                    var e = enemies[i];
+                    if (e == null || e.IsDead) continue;
+                    if (Vector3.Distance(e.transform.position, pos) <= 3.6f)
+                    {
+                        e.TakeDamage(32f * camelTaxiStacks * DamageMultiplier, pos, 11f, isCrit: true);
+                    }
+                }
+            }
+            throwWeapon?.FireBoardingPassFan(pos, dir, this);
+        }
+
+        public void OnLightningStrike(Vector3 pos)
+        {
+            PlayClip(blastClip, 0.48f, 1.55f);
+            SpawnBurst(pos + Vector3.up * 0.6f, Palette.PropTealLight, 14);
+            cameraRig?.AddShake(0.18f);
         }
 
         public void OnPerfumeBlast(Vector3 pos)
         {
             PlayClip(blastClip, 0.65f, 1.25f);
             cameraRig?.AddShake(0.35f);
-            SpawnBurst(pos + Vector3.up * 0.8f, Palette.PropTealLight, 20);
+            SpawnBurst(pos + Vector3.up * 0.8f, Palette.PropTealLight, 24);
             PopupRequested?.Invoke("SIRI'S PERFUME!", pos + Vector3.up * 2.4f, Palette.PropTealLight);
         }
 
@@ -425,15 +600,15 @@ namespace LostPassenger.Roguelike
         {
             xp += amount;
             legendScore += Mathf.RoundToInt(score * ScoreMultiplier);
-            xpCombo = Mathf.Min(12, xpCombo + 1);
+            xpCombo = Mathf.Min(16, xpCombo + 1);
             xpComboTimer = 1.2f;
-            PlayClip(coinClip, 0.45f, 0.95f + xpCombo * 0.05f);
+            PlayClip(coinClip, 0.42f, 0.95f + xpCombo * 0.055f);
 
             if (xp >= xpToNext)
             {
                 xp -= xpToNext;
                 level++;
-                xpToNext = Mathf.RoundToInt(5 + level * 3.5f);
+                xpToNext = Mathf.RoundToInt(5 + level * 3.8f);
                 TriggerLevelUp();
             }
         }
@@ -458,6 +633,7 @@ namespace LostPassenger.Roguelike
             }
 
             PlayClip(levelClip, 0.7f, 1f);
+            SpawnBurst(peterTransform.position + Vector3.up * 1.2f, Palette.AccentGold, 30);
             Time.timeScale = 0f;
             SetState(ArenaState.LevelUp);
             LevelUpChoicesReady?.Invoke(CurrentChoices);
@@ -489,12 +665,39 @@ namespace LostPassenger.Roguelike
                 case UpgradeId.SiriPerfume:
                     perfumeWeapon?.SetLevel(nextLvl);
                     break;
+                case UpgradeId.CasperCard:
+                    lightningWeapon?.SetLevel(nextLvl);
+                    break;
+                case UpgradeId.WrongGateSprint:
+                    if (throwWeapon != null) throwWeapon.boardingPassLevel = nextLvl;
+                    break;
                 case UpgradeId.OnlyUsd:
                     usdStacks++;
                     break;
+                case UpgradeId.MathTrick:
+                    mathTrickStacks++;
+                    break;
+                case UpgradeId.AirportCoffee:
+                    coffeeStacks++;
+                    break;
+                case UpgradeId.CamelTaxi:
+                    camelTaxiStacks++;
+                    break;
+                case UpgradeId.StolenSandals:
+                    sandalsStacks++;
+                    break;
+                case UpgradeId.EgyptianSunscreen:
+                    sunscreenStacks++;
+                    maxHp += 20f;
+                    hp = Mathf.Min(maxHp, hp + 20f);
+                    break;
+                case UpgradeId.MagneticPassport:
+                    magnetPassportStacks++;
+                    TriggerGlobalMagnet(peterTransform.position);
+                    break;
                 case UpgradeId.HashishParanoia:
                     paranoiaStacks++;
-                    PopupRequested?.Invoke("EVERYONE IS STARING!!", peterTransform.position + Vector3.up * 2.5f, Palette.HazardRed);
+                    PopupRequested?.Invoke("EVERYONE IS STARING!!", peterTransform.position + Vector3.up * 2.6f, Palette.HazardRed);
                     break;
                 case UpgradeId.FreePita:
                     maxHp += 15f;
@@ -503,7 +706,7 @@ namespace LostPassenger.Roguelike
                 case UpgradeId.SparklingWater:
                     hp = maxHp;
                     legendScore += 650;
-                    PopupRequested?.Invoke("CASPER PAID FOR SPARKLING!", peterTransform.position + Vector3.up * 2.5f, Palette.AccentGold);
+                    PopupRequested?.Invoke("CASPER PAID FOR SPARKLING!", peterTransform.position + Vector3.up * 2.6f, Palette.AccentGold);
                     break;
                 case UpgradeId.NoEsim:
                     hasNoEsim = true;
@@ -517,14 +720,13 @@ namespace LostPassenger.Roguelike
 
         public void DamagePeter(float dmg, Vector3 sourcePos)
         {
-            if (state != ArenaState.Running || invulnTimer > 0f) return;
-            invulnTimer = 0.55f;
+            if (state != ArenaState.Running || invulnTimer > 0f || (peter != null && peter.IsDashing)) return;
+            invulnTimer = 0.5f;
             hp = Mathf.Max(0f, hp - dmg);
             peter?.TriggerHitSquash();
-            cameraRig?.AddShake(0.45f);
+            cameraRig?.AddShake(0.42f);
             PlayClip(hitClip, 0.7f, 0.65f);
             SpawnBurst(peterTransform.position + Vector3.up, Palette.HazardRed, 10);
-
             if (hp <= 0f) Lose();
         }
 
@@ -561,9 +763,10 @@ namespace LostPassenger.Roguelike
 
         public string ComputeRank()
         {
-            if (legendScore >= 4000) return "S-TIER: CAIRO LEGEND";
-            if (legendScore >= 2200) return "A-TIER: SPARKLING WATER MENACE";
-            if (legendScore >= 1000) return "B-TIER: BROKE WITH 2 ZILLA";
+            if (legendScore >= 6000) return "S+-TIER: PYRAMID GOD";
+            if (legendScore >= 3800) return "S-TIER: CAIRO LEGEND";
+            if (legendScore >= 2000) return "A-TIER: SPARKLING WATER MENACE";
+            if (legendScore >= 900) return "B-TIER: BROKE WITH 2 ZILLA";
             return "C-TIER: LOST TOURIST";
         }
 

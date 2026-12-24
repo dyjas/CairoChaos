@@ -11,8 +11,11 @@ namespace LostPassenger.Roguelike
     {
         public int zillaLevel = 1;
         public int bottleLevel;
+        public int boardingPassLevel;
         public Material zillaMaterial;
         public Material bottleMaterial;
+        public Material puddleMaterial;
+        public Material boardingPassMaterial;
 
         private float zillaTimer;
         private float bottleTimer;
@@ -124,8 +127,33 @@ namespace LostPassenger.Roguelike
             p.speed = 12f;
             p.damage = (30f + bottleLevel * 12f) * dir.DamageMultiplier;
             p.splashOnHit = true;
-            p.splashRadius = 2.8f + bottleLevel * 0.45f;
+            p.splashRadius = 2.9f + bottleLevel * 0.45f;
+            p.puddleMaterial = puddleMaterial;
             p.lifetime = 2.3f;
+        }
+
+        public void FireBoardingPassFan(Vector3 origin, Vector3 forward, ArenaDirector dir)
+        {
+            if (boardingPassLevel <= 0) return;
+            int count = 3 + boardingPassLevel * 2;
+            float arc = 75f;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = -arc * 0.5f + (arc / Mathf.Max(1, count - 1)) * i;
+                Vector3 shotDir = Quaternion.Euler(0f, angle, 0f) * -forward;
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "BoardingPass";
+                Destroy(go.GetComponent<Collider>());
+                go.transform.position = origin + Vector3.up * 0.9f;
+                go.transform.localScale = new Vector3(0.45f, 0.08f, 0.72f);
+                go.GetComponent<Renderer>().sharedMaterial = boardingPassMaterial != null ? boardingPassMaterial : zillaMaterial;
+                var p = go.AddComponent<Projectile>();
+                p.direction = shotDir;
+                p.speed = 16f;
+                p.damage = (22f + boardingPassLevel * 10f) * dir.DamageMultiplier;
+                p.pierce = 2;
+                p.lifetime = 1.6f;
+            }
         }
     }
 }

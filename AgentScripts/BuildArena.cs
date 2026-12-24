@@ -39,7 +39,7 @@ public static class BuildArena
         var env = new GameObject("Environment_CairoPlaza");
         BuildPlaza(env.transform);
 
-        var peterRoot = BuildPeter(inputAsset, out ArenaPlayer peter, out OrbitingBagWeapon bagW, out CigarAuraWeapon cigarW, out PerfumePulseWeapon perfW, out AutoThrowWeapon throwW);
+        var peterRoot = BuildPeter(inputAsset, out ArenaPlayer peter, out OrbitingBagWeapon bagW, out CigarAuraWeapon cigarW, out PerfumePulseWeapon perfW, out AutoThrowWeapon throwW, out LightningStrikeWeapon lightW);
         camRig.target = peterRoot.transform;
 
         // Systems
@@ -54,9 +54,12 @@ public static class BuildArena
         dir.cigarWeapon = cigarW;
         dir.perfumeWeapon = perfW;
         dir.throwWeapon = throwW;
+        dir.lightningWeapon = lightW;
         dir.burstParticles = BuildParticles(sys.transform);
+        BuildAmbientDust(sys.transform);
 
         dir.xpCoinMaterial = mGold;
+        dir.magnetMaterial = mTealGlow;
         dir.suitBlueMat = mBlue;
         dir.suitPlumMat = mPlum;
         dir.suitOrangeMat = mOrange;
@@ -69,6 +72,7 @@ public static class BuildArena
         dir.goldMat = mGold;
         dir.shadowMat = mShadow;
         dir.bottleMat = mTealGlow;
+        dir.tealMat = mTeal;
 
         BuildUI(cam, dir);
 
@@ -258,11 +262,48 @@ public static class BuildArena
         // Wide golden desert surround + crisp Cairo plaza courtyard
         Box("DesertBase", parent, new Vector3(0f, -0.55f, 10f), new Vector3(170f, 0.5f, 170f), mPyramid);
         Box("ArenaFloor", parent, new Vector3(0f, -0.25f, 0f), new Vector3(45f, 0.5f, 45f), mSandFloor, true);
+        // Subtle alternating sandstone checker paving so movement & speed read richly!
+        var mChecker = MakeLit("SandChecker", Palette.Hex("#D8B886"), 0.14f);
+        for (int ix = -4; ix <= 4; ix++)
+        {
+            for (int iz = -4; iz <= 4; iz++)
+            {
+                if (((ix + iz) & 1) == 0) continue;
+                Box($"Tile_{ix}_{iz}", parent, new Vector3(ix * 4.8f, 0.006f, iz * 4.8f), new Vector3(4.5f, 0.012f, 4.5f), mChecker);
+            }
+        }
+        // Ornate woven Cairo bazaar rugs
+        var mRugRed = MakeLit("RugRed", Palette.Hex("#A33A3A"), 0.05f);
+        Box("RugWest", parent, new Vector3(-9.5f, 0.02f, 9f), new Vector3(5.5f, 0.02f, 10f), mRugRed);
+        Box("RugWestTrim", parent, new Vector3(-9.5f, 0.025f, 9f), new Vector3(4.7f, 0.02f, 9.2f), mGold);
+        Box("RugEast", parent, new Vector3(9.5f, 0.02f, -6f), new Vector3(5.5f, 0.02f, 9f), mTeal);
+        Box("RugEastTrim", parent, new Vector3(9.5f, 0.025f, -6f), new Vector3(4.7f, 0.02f, 8.2f), mGold);
+
         // Subtle plaza cross paths & center tile ring for motion reference!
-        Box("CrossZ", parent, new Vector3(0f, 0.01f, 0f), new Vector3(5.5f, 0.02f, 44f), mPlazaTile);
-        Box("CrossX", parent, new Vector3(0f, 0.01f, 0f), new Vector3(44f, 0.02f, 5.5f), mPlazaTile);
+        Box("CrossZ", parent, new Vector3(0f, 0.015f, 0f), new Vector3(5.5f, 0.02f, 44f), mPlazaTile);
+        Box("CrossX", parent, new Vector3(0f, 0.015f, 0f), new Vector3(44f, 0.02f, 5.5f), mPlazaTile);
         Cyl("CenterRing", parent, new Vector3(0f, 0.02f, 0f), new Vector3(8.5f, 0.02f, 8.5f), mTrim);
         Cyl("CenterInner", parent, new Vector3(0f, 0.03f, 0f), new Vector3(7.6f, 0.02f, 7.6f), mPlazaTile);
+
+        // Corner Egyptian Obelisks with glowing gold caps!
+        Vector3[] obPos = {
+            new Vector3(-16.5f, 0f, 16.5f), new Vector3(16.5f, 0f, 16.5f),
+            new Vector3(-16.5f, 0f, -16.5f), new Vector3(16.5f, 0f, -16.5f)
+        };
+        foreach (var op in obPos)
+        {
+            Box("ObBase", parent, op + Vector3.up * 0.6f, new Vector3(2.2f, 1.2f, 2.2f), mTrim);
+            Box("ObShaft", parent, op + Vector3.up * 3.8f, new Vector3(1.1f, 5.6f, 1.1f), mPlazaTile);
+            Box("ObBand", parent, op + Vector3.up * 5.2f, new Vector3(1.25f, 0.35f, 1.25f), mTeal);
+            Sph("ObCap", parent, op + Vector3.up * 6.9f, new Vector3(1.2f, 1.4f, 1.2f), mGold);
+        }
+
+        // Glowing Cairo bazaar lanterns along the perimeter walls
+        for (float lx = -16f; lx <= 16f; lx += 8f)
+        {
+            Box($"PostN_{lx}", parent, new Vector3(lx, 2.6f, 22.3f), new Vector3(0.22f, 3.6f, 0.22f), mTrim);
+            Sph($"LampN_{lx}", parent, new Vector3(lx, 4.45f, 22.3f), new Vector3(0.75f, 0.9f, 0.75f), mGold);
+        }
 
         // Low stylized courtyard walls with cheeky Cairo/Airport stalls
         Box("WallNorth", parent, new Vector3(0f, 0.9f, 22.8f), new Vector3(46f, 1.8f, 0.8f), mTrim);
@@ -330,7 +371,8 @@ public static class BuildArena
         out OrbitingBagWeapon bagW,
         out CigarAuraWeapon cigarW,
         out PerfumePulseWeapon perfW,
-        out AutoThrowWeapon throwW)
+        out AutoThrowWeapon throwW,
+        out LightningStrikeWeapon lightW)
     {
         var root = new GameObject("PeterRubclub");
         root.transform.position = new Vector3(0f, 0.02f, 0f);
@@ -407,11 +449,43 @@ public static class BuildArena
         perfW = root.AddComponent<PerfumePulseWeapon>();
         perfW.pulseRing = perfRing.transform;
 
+        var puddleMat = MakeLit("BottlePuddle", Palette.WithAlpha(Palette.PropTealLight, 0.45f), 0.75f, 0f, Palette.PropTealLight * 0.9f);
+        puddleMat.SetFloat("_Surface", 1f);
+        puddleMat.SetFloat("_Blend", 0f);
+        puddleMat.renderQueue = 3000;
+        puddleMat.SetInt("_ZWrite", 0);
+        puddleMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        puddleMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+
         throwW = root.AddComponent<AutoThrowWeapon>();
         throwW.zillaMaterial = mGold;
         throwW.bottleMaterial = mTealGlow;
+        throwW.puddleMaterial = puddleMat;
+        throwW.boardingPassMaterial = mLight;
+
+        lightW = root.AddComponent<LightningStrikeWeapon>();
+        lightW.beamMaterial = mTealGlow;
 
         return root;
+    }
+
+    private static void BuildAmbientDust(Transform parent)
+    {
+        var go = new GameObject("DesertDustMotes");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = new Vector3(0f, 3.5f, 0f);
+        var ps = go.AddComponent<ParticleSystem>();
+        var m = ps.main;
+        m.loop = true;
+        m.playOnAwake = true;
+        m.startLifetime = 6f;
+        m.startSpeed = 0.7f;
+        m.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.2f);
+        m.startColor = Palette.WithAlpha(Palette.KeySun, 0.7f);
+        m.maxParticles = 140;
+        var em = ps.emission; em.rateOverTime = 24f;
+        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(44f, 6f, 44f);
+        go.GetComponent<ParticleSystemRenderer>().sharedMaterial = mGold;
     }
 
     private static ParticleSystem BuildParticles(Transform parent)
@@ -509,6 +583,9 @@ public static class BuildArena
         var ui = cGO.AddComponent<ArenaUI>();
         ui.director = dir;
 
+        var paranoiaImg = Panel("ParanoiaOverlay", cGO.transform, Palette.WithAlpha(Palette.HazardRed, 0f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
+        ui.paranoiaOverlay = paranoiaImg.GetComponent<Image>();
+
         var popups = new GameObject("Popups", typeof(RectTransform)).GetComponent<RectTransform>();
         popups.SetParent(cGO.transform, false);
         popups.anchorMin = Vector2.zero; popups.anchorMax = Vector2.one; popups.offsetMin = Vector2.zero; popups.offsetMax = Vector2.zero;
@@ -567,8 +644,15 @@ public static class BuildArena
         var hpImg = hpFillRT.GetComponent<Image>(); hpImg.type = Image.Type.Filled; hpImg.fillMethod = Image.FillMethod.Horizontal; hpImg.fillAmount = 1f;
         ui.hpFill = hpImg;
 
-        var relBg = Panel("RelicsBg", hud, Palette.WithAlpha(Palette.PanelDark, 0.85f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-480f, 28f), new Vector2(-28f, 76f), false);
-        ui.relicsText = Txt("Relics", relBg, "DMG x1.0  SPD x1.0", 19f, Palette.AccentGold, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var relBg = Panel("RelicsBg", hud, Palette.WithAlpha(Palette.PanelDark, 0.85f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-560f, 28f), new Vector2(-28f, 76f), false);
+        ui.relicsText = Txt("Relics", relBg, "DMG x1.0  CRIT 8%  SPD x1.0", 19f, Palette.AccentGold, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        var dashBg = Panel("DashBg", hud, Palette.WithAlpha(Palette.PanelDark, 0.85f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 128f), new Vector2(310f, 170f), false);
+        ui.dashText = Txt("DashTxt", dashBg, "SPACE: DASH READY!", 18f, Palette.PropTealLight, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        ui.comboText = Txt("ComboTxt", hud, "x5 COMBO!", 42f, Palette.AccentGold, TextAlignmentOptions.Right,
+            new Vector2(0.70f, 0.78f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero);
+        ui.comboText.gameObject.SetActive(false);
 
         ui.pauseButton = Btn("PauseBtn", hud, "II", Palette.PanelDark, Palette.LightText, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-68f, -52f), new Vector2(80f, 76f), 28f);
 

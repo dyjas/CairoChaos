@@ -39,7 +39,10 @@ namespace LostPassenger.Roguelike
         public TextMeshProUGUI timerText;
         public TextMeshProUGUI killsText;
         public TextMeshProUGUI scoreText;
+        public TextMeshProUGUI comboText;
+        public TextMeshProUGUI dashText;
         public TextMeshProUGUI relicsText;
+        public Image paranoiaOverlay;
         public GameObject bossBarRoot;
         public Image bossHpFill;
         public Button pauseButton;
@@ -77,6 +80,7 @@ namespace LostPassenger.Roguelike
                 director.StateChanged += OnStateChanged;
                 director.LevelUpChoicesReady += OnLevelUpChoices;
                 director.PopupRequested += SpawnPopup;
+                director.DamageNumberRequested += SpawnDamageNumber;
                 OnStateChanged(director.State);
             }
         }
@@ -88,6 +92,7 @@ namespace LostPassenger.Roguelike
                 director.StateChanged -= OnStateChanged;
                 director.LevelUpChoicesReady -= OnLevelUpChoices;
                 director.PopupRequested -= SpawnPopup;
+                director.DamageNumberRequested -= SpawnDamageNumber;
             }
         }
 
@@ -200,10 +205,34 @@ namespace LostPassenger.Roguelike
                 }
                 if (killsText != null) killsText.text = $"KILLS {director.Kills}";
                 if (scoreText != null) scoreText.text = $"LEGEND {director.LegendScore}";
+                if (comboText != null)
+                {
+                    bool showCombo = director.KillCombo >= 5;
+                    comboText.gameObject.SetActive(showCombo);
+                    if (showCombo)
+                    {
+                        comboText.text = $"x{director.KillCombo} COMBO!";
+                        float pop = 1f + Mathf.Sin(Time.unscaledTime * 14f) * 0.06f;
+                        comboText.rectTransform.localScale = Vector3.one * pop;
+                    }
+                }
+                if (dashText != null && director.peter != null)
+                {
+                    float cd = director.peter.DashCooldownRemaining;
+                    dashText.text = cd <= 0.01f ? "SPACE: DASH READY!" : $"DASH: {cd:0.0}s";
+                    dashText.color = cd <= 0.01f ? Palette.PropTealLight : Palette.MutedText;
+                }
+                if (paranoiaOverlay != null)
+                {
+                    float targetA = director.ParanoiaStacks > 0
+                        ? (0.08f + director.ParanoiaStacks * 0.05f) * (0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 6f))
+                        : 0f;
+                    paranoiaOverlay.color = Palette.WithAlpha(Palette.HazardRed, targetA);
+                }
 
                 if (relicsText != null)
                 {
-                    string r = $"DMG x{director.DamageMultiplier:0.0}  SPD x{director.SpeedMultiplier:0.0}";
+                    string r = $"DMG x{director.DamageMultiplier:0.0}  CRIT {Mathf.RoundToInt(director.CritChance * 100f)}%  SPD x{director.SpeedMultiplier:0.0}";
                     if (director.ParanoiaStacks > 0) r += $"  PARANOIA:{director.ParanoiaStacks}";
                     relicsText.text = r;
                 }
@@ -216,6 +245,46 @@ namespace LostPassenger.Roguelike
                         bossHpFill.fillAmount = Mathf.Clamp01(director.ActiveBoss.CurrentHp / Mathf.Max(1f, director.ActiveBoss.maxHp));
                 }
             }
+        }
+
+        private void SpawnDamageNumber(Vector3 worldPos, string text, Color color, float scale)
+        {
+            if (popupContainer == null) return;
+            StartCoroutine(DamageNumCo(worldPos, text, color, scale));
+        }
+
+        private IEnumerator DamageNumCo(Vector3 worldPos, string text, Color color, float scale)
+        {
+            var go = new GameObject("DmgNum", typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(popupContainer, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(140f, 44f);
+            var tmp = go.GetComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = 26f * scale;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = color;
+            tmp.raycastTarget = false;
+
+            var cam = Camera.main;
+            Vector3 drift = new Vector3(Random.Range(-0.8f, 0.8f), 1.4f, 0f);
+            float e = 0f;
+            while (e < 0.55f)
+            {
+                e += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(e / 0.55f);
+                if (cam != null)
+                {
+                    Vector3 s = cam.WorldToScreenPoint(worldPos + drift * Ease.OutCubic(u));
+                    if (RectTransformUtility.ScreenPointToLocalPointInRectangle(popupContainer, s, cam, out Vector2 lp))
+                        rt.anchoredPosition = lp;
+                }
+                rt.localScale = Vector3.one * (u < 0.2f ? Ease.OutBack(u / 0.2f) : 1f);
+                tmp.color = Palette.WithAlpha(color, 1f - u * u);
+                yield return null;
+            }
+            Destroy(go);
         }
 
         private void SpawnPopup(string msg, Vector3 worldPos, Color color)
