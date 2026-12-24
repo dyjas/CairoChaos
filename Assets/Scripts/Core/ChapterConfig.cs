@@ -7,12 +7,12 @@ namespace LostPassenger.Core
     /// (Chapter 1 Frankfurt, Chapter 2 Wrong Currency, Chapter 3 Wild Cairo)
     /// so you can change timers, speeds, jokes, and messages right in the Inspector.
     /// </summary>
-    [CreateAssetMenu(fileName = "ChapterConfig", menuName = "Lost Passenger/Chapter Config")]
+    [CreateAssetMenu(fileName = "ChapterConfig", menuName = "Cairo Chaos/Chapter Config")]
     public class ChapterConfig : ScriptableObject
     {
         [Header("Chapter Identity")]
         public string chapterId = "ch1_frankfurt";
-        public string gameTitle = "LOST PASSENGER";
+        public string gameTitle = "CAIRO CHAOS";
         public string chapterSubtitle = "CHAPTER 1: FRANKFURT LAST CALL";
         public string goalText = "REACH GATE B42 -> CAIRO";
 

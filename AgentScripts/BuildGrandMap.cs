@@ -1202,7 +1202,7 @@ public static class BuildGrandMap
         ui.titlePanel = title.gameObject;
         var tCard = Panel("TitleCard", title, Palette.WithAlpha(Palette.ShadowDark, 0.78f), new Vector2(0.18f, 0.56f), new Vector2(0.82f, 0.89f), Vector2.zero, Vector2.zero, false);
         Panel("GoldRule", tCard, Palette.AccentGold, new Vector2(0.20f, 0.27f), new Vector2(0.80f, 0.29f), Vector2.zero, Vector2.zero, false);
-        Txt("Title", tCard, "LOST PASSENGER", 90f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.03f, 0.36f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero);
+        Txt("Title", tCard, "CAIRO CHAOS", 90f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.03f, 0.36f), new Vector2(0.97f, 0.88f), Vector2.zero, Vector2.zero);
         Txt("Sub", tCard, "GRAND CAIRO MAP  •  AIRPORT → BAZAAR → OASIS → PYRAMIDS", 24f, Palette.LightText, TextAlignmentOptions.Center, new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.26f), Vector2.zero, Vector2.zero);
         ui.playButton = Btn("PlayRunBtn", title, "PLAY RUN", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), new Vector2(-175f, 0f), new Vector2(310f, 84f), 32f);
         ui.openShopButton = Btn("OpenShopBtn", title, "2 ZILLA SHOP", Palette.PropTeal, Palette.LightText, new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), new Vector2(175f, 0f), new Vector2(310f, 84f), 28f);

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Chapter1Config
   m_EditorClassIdentifier: Assembly-CSharp::LostPassenger.Core.ChapterConfig
   chapterId: ch1_frankfurt
-  gameTitle: LOST PASSENGER
+  gameTitle: CAIRO CHAOS
   chapterSubtitle: 'CHAPTER 1: FRANKFURT LAST CALL'
   goalText: REACH GATE B42 -> CAIRO
   boardingTimeSeconds: 32

@@ -900,7 +900,7 @@ public static class BuildChapter1
             new Vector2(0.18f, 0.43f), new Vector2(0.82f, 0.77f), Vector2.zero, Vector2.zero, false);
         UIPanel("TitleGoldRule", titleCard, Palette.AccentGold,
             new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.285f), Vector2.zero, Vector2.zero, false);
-        shell.titleText = UIText("GameTitle", titleCard, "LOST PASSENGER", 88f, Palette.AccentGold, TextAlignmentOptions.Center,
+        shell.titleText = UIText("GameTitle", titleCard, "CAIRO CHAOS", 88f, Palette.AccentGold, TextAlignmentOptions.Center,
             new Vector2(0.04f, 0.36f), new Vector2(0.96f, 0.88f), Vector2.zero, Vector2.zero);
         shell.subtitleText = UIText("ChapterSubtitle", titleCard, "CHAPTER 1: FRANKFURT LAST CALL", 28f, Palette.LightText, TextAlignmentOptions.Center,
             new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.26f), Vector2.zero, Vector2.zero);
