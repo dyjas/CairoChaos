@@ -88,6 +88,14 @@ namespace LostPassenger.Roguelike
         public Material shadowMat;
         public Material bottleMat;
         public Material tealMat;
+        [Header("Keffiyeh Seller Boss Materials")]
+        public Material sellerShirtMat;
+        public Material sellerSkinMat;
+        public Material sellerJeansMat;
+        public Material sellerLanyardMat;
+        public Material sellerToteMat;
+        public Material sellerCapBlackMat;
+        public Material sellerPatchRedMat;
 
         public Color BottleColor => Palette.PropTealLight;
 
@@ -450,8 +458,8 @@ namespace LostPassenger.Roguelike
             ActiveBoss = SpawnEnemy(EnemyKind.BossHustler, pos);
             PlayClip(bossClip, 0.95f, 1f);
             cameraRig?.AddShake(0.85f);
-            PopupRequested?.Invoke("BOSS: $10 CIG HUSTLER!", pos + Vector3.up * 3.5f, Palette.HazardRed);
-            GroupChatUI.Send("YOU", "bro they cost $2 not $10!! he's laughing at us", Palette.HazardOrange, "boss_cig");
+            PopupRequested?.Invoke("BOSS: KEFFIYEH SELLER!", pos + Vector3.up * 3.8f, Palette.AccentGold);
+            GroupChatUI.Send("YOU", "bro he just wrapped a scarf on your head for $20!!", Palette.HazardOrange, "boss_cig");
         }
 
         private Vector3 GetSpawnPointAroundPeter(float radius)
@@ -539,12 +547,80 @@ namespace LostPassenger.Roguelike
             }
             else
             {
-                // BossHustler: Giant crimson-and-gold $10 Cig Hustler!
-                MakePrim(PrimitiveType.Capsule, go.transform, new Vector3(0f, 1.7f, 0f), new Vector3(1.9f, 1.8f, 1.9f), bossMat);
-                MakePrim(PrimitiveType.Sphere, go.transform, new Vector3(0f, 3.4f, 0f), new Vector3(1.4f, 1.35f, 1.4f), skinMat);
-                MakePrim(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 4.1f, 0f), new Vector3(1.8f, 0.35f, 1.8f), goldMat);
-                MakePrim(PrimitiveType.Cube, go.transform, new Vector3(1.25f, 1.8f, 0.7f), new Vector3(0.9f, 1.25f, 0.45f), eyeWhiteMat);
-                e.Initialize(kind, 1600f, 2.85f, 18f, 8, 1500, 18, 1.65f);
+                // BossHustler -> The Iconic KEFFIYEH SELLER BOSS (from the real Cairo photo!)
+                var bRoot = new GameObject("KeffiyehSellerModel").transform;
+                bRoot.SetParent(go.transform, false);
+                bRoot.localScale = Vector3.one * 2.05f;
+
+                var mShirtS = sellerShirtMat != null ? sellerShirtMat : eyeWhiteMat;
+                var mSkinS = sellerSkinMat != null ? sellerSkinMat : skinMat;
+                var mJeansS = sellerJeansMat != null ? sellerJeansMat : tealMat;
+                var mLanS = sellerLanyardMat != null ? sellerLanyardMat : tealMat;
+                var mToteS = sellerToteMat != null ? sellerToteMat : goldMat;
+                var mCapS = sellerCapBlackMat != null ? sellerCapBlackMat : shadowMat;
+                var mRedS = sellerPatchRedMat != null ? sellerPatchRedMat : bossMat;
+
+                // Light-blue distressed jeans + black belt + dark shoes
+                MakePrim(PrimitiveType.Cylinder, bRoot, new Vector3(-0.19f, 0.34f, 0f), new Vector3(0.22f, 0.34f, 0.22f), mJeansS);
+                MakePrim(PrimitiveType.Cylinder, bRoot, new Vector3(0.19f, 0.34f, 0f), new Vector3(0.22f, 0.34f, 0.22f), mJeansS);
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(-0.19f, 0.07f, 0.08f), new Vector3(0.22f, 0.12f, 0.36f), shadowMat);
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0.19f, 0.07f, 0.08f), new Vector3(0.22f, 0.12f, 0.36f), shadowMat);
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0f, 0.68f, 0f), new Vector3(0.68f, 0.09f, 0.44f), shadowMat);
+
+                // Pale ice-blue button-up long-sleeve shirt + dark buttons
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0f, 1.12f, 0f), new Vector3(0.70f, 0.84f, 0.44f), mShirtS);
+                for (int bi = 0; bi < 4; bi++)
+                    MakePrim(PrimitiveType.Sphere, bRoot, new Vector3(0f, 0.86f + bi * 0.17f, 0.225f), new Vector3(0.05f, 0.05f, 0.03f), shadowMat);
+
+                // Bright lime-green lanyard V-strap + tourist guide ID badge!
+                var lanL = MakePrim(PrimitiveType.Cube, bRoot, new Vector3(-0.08f, 1.24f, 0.24f), new Vector3(0.06f, 0.56f, 0.03f), mLanS);
+                lanL.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+                var lanR = MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0.08f, 1.24f, 0.24f), new Vector3(0.06f, 0.56f, 0.03f), mLanS);
+                lanR.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0f, 0.90f, 0.255f), new Vector3(0.24f, 0.17f, 0.04f), eyeWhiteMat);
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0f, 0.945f, 0.278f), new Vector3(0.22f, 0.04f, 0.02f), mLanS);
+
+                // Beige canvas shoulder tote bag on his LEFT shoulder overflowing with dangling keffiyeh scarves!
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(-0.46f, 0.94f, -0.02f), new Vector3(0.28f, 0.54f, 0.48f), mToteS);
+                var scarf1 = MakePrim(PrimitiveType.Cube, bRoot, new Vector3(-0.48f, 0.55f, -0.08f), new Vector3(0.08f, 0.42f, 0.16f), shadowMat);
+                scarf1.transform.localRotation = Quaternion.Euler(8f, 0f, 12f);
+                var scarf2 = MakePrim(PrimitiveType.Cube, bRoot, new Vector3(-0.50f, 0.53f, 0.08f), new Vector3(0.07f, 0.44f, 0.14f), eyeWhiteMat);
+                scarf2.transform.localRotation = Quaternion.Euler(-6f, 0f, 16f);
+
+                // Arms: ice-blue sleeves + olive-tan hands (right arm bent forward casually holding a lit cigarette!)
+                var lArmPivot = new GameObject("LeftArm").transform;
+                lArmPivot.SetParent(bRoot, false);
+                lArmPivot.localPosition = new Vector3(-0.44f, 1.44f, 0f);
+                lArmPivot.localRotation = Quaternion.Euler(0f, 0f, 10f);
+                MakePrim(PrimitiveType.Cylinder, lArmPivot, new Vector3(0f, -0.27f, 0f), new Vector3(0.18f, 0.27f, 0.18f), mShirtS);
+                MakePrim(PrimitiveType.Sphere, lArmPivot, new Vector3(0f, -0.57f, 0f), new Vector3(0.16f, 0.16f, 0.16f), mSkinS);
+
+                var rArmPivot = new GameObject("RightArm").transform;
+                rArmPivot.SetParent(bRoot, false);
+                rArmPivot.localPosition = new Vector3(0.44f, 1.44f, 0f);
+                rArmPivot.localRotation = Quaternion.Euler(-68f, -12f, -12f);
+                MakePrim(PrimitiveType.Cylinder, rArmPivot, new Vector3(0f, -0.27f, 0f), new Vector3(0.18f, 0.27f, 0.18f), mShirtS);
+                MakePrim(PrimitiveType.Sphere, rArmPivot, new Vector3(0f, -0.57f, 0f), new Vector3(0.16f, 0.16f, 0.16f), mSkinS);
+                var hCig = MakePrim(PrimitiveType.Cylinder, rArmPivot, new Vector3(0f, -0.66f, 0.10f), new Vector3(0.036f, 0.10f, 0.036f), eyeWhiteMat);
+                hCig.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                MakePrim(PrimitiveType.Sphere, rArmPivot, new Vector3(0f, -0.66f, 0.20f), new Vector3(0.04f, 0.04f, 0.04f), suitOrangeMat);
+
+                // Head (warm olive-tan skin) + dark wrap-around sunglasses + stubble!
+                MakePrim(PrimitiveType.Sphere, bRoot, new Vector3(0f, 1.78f, 0.02f), new Vector3(0.52f, 0.56f, 0.50f), mSkinS);
+                MakePrim(PrimitiveType.Sphere, bRoot, new Vector3(0f, 1.75f, 0.27f), new Vector3(0.11f, 0.11f, 0.13f), mSkinS);
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0f, 1.83f, 0.23f), new Vector3(0.46f, 0.125f, 0.12f), shadowMat);
+                MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0f, 1.66f, 0.24f), new Vector3(0.22f, 0.045f, 0.06f), shadowMat);
+
+                // Black crown baseball cap + WHITE curved brim + white/red front patch!
+                MakePrim(PrimitiveType.Sphere, bRoot, new Vector3(0f, 1.94f, 0f), new Vector3(0.56f, 0.34f, 0.55f), mCapS);
+                var brim = MakePrim(PrimitiveType.Sphere, bRoot, new Vector3(0f, 1.91f, 0.26f), new Vector3(0.48f, 0.06f, 0.35f), eyeWhiteMat);
+                brim.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+                var cPatch = MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0f, 2.02f, 0.248f), new Vector3(0.19f, 0.12f, 0.02f), eyeWhiteMat);
+                cPatch.transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
+                var cRed = MakePrim(PrimitiveType.Cube, bRoot, new Vector3(0f, 2.02f, 0.258f), new Vector3(0.08f, 0.08f, 0.015f), mRedS);
+                cRed.transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
+
+                e.Initialize(kind, 1600f, 2.95f, 18f, 8, 1500, 18, 1.65f);
             }
             return e;
         }
@@ -600,7 +676,8 @@ namespace LostPassenger.Roguelike
             {
                 bossDefeated = true;
                 ActiveBoss = null;
-                PopupRequested?.Invoke("HUSTLER DEFEATED! +1500", e.transform.position + Vector3.up * 3f, Palette.AccentGold);
+                PopupRequested?.Invoke("KEFFIYEH SELLER DEFEATED! +1500", e.transform.position + Vector3.up * 3f, Palette.AccentGold);
+                GroupChatUI.Send("CASPER", "we got a free scarf out of it tho", Palette.PropTealLight, "boss_down");
             }
             if (killCombo == 25)
                 GroupChatUI.Send("CASPER", "ok wait peter is actually cooking??", Palette.PropTealLight, "combo_25");

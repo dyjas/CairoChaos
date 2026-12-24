@@ -24,6 +24,7 @@ public static class BuildGrandMap
     private static Material mShirt, mShade, mSkin, mHair, mPants, mPack, mShoe, mShadow;
     private static Material mPeterTieDye, mPeterTee, mPeterDenim, mPeterCap, mPeterCapPatch, mPeterHair, mPeterBeard, mPeterBag, mPeterBagTrim, mPeterLens, mPeterFilter, mPeterEmber, mPeterBottleCap;
     private static Material mPeterKeffiyeh, mPeterKeffiyehBand, mPeterFlatCap, mPeterTank, mPeterJorts;
+    private static Material mSellerShirt, mSellerSkin, mSellerLanyard, mSellerTote, mSellerRed;
     private static Material mTeal, mTealGlow, mGold, mOrange, mRed, mLight, mBlue, mPlum, mWhite, mPupil, mBoss;
     private static Material mPlaneWhite, mPlaneBlue;
     private static Sprite solidSprite;
@@ -96,6 +97,13 @@ public static class BuildGrandMap
         dir.shadowMat = mShadow;
         dir.bottleMat = mTealGlow;
         dir.tealMat = mTeal;
+        dir.sellerShirtMat = mSellerShirt;
+        dir.sellerSkinMat = mSellerSkin;
+        dir.sellerJeansMat = mPeterDenim;
+        dir.sellerLanyardMat = mSellerLanyard;
+        dir.sellerToteMat = mSellerTote;
+        dir.sellerCapBlackMat = mPeterCap;
+        dir.sellerPatchRedMat = mSellerRed;
 
         var previewStage = BuildSkinPreviewStage(peterRoot, out Camera previewCam, out Transform previewPivot, out PeterSkinApplier previewApplier, out RenderTexture previewRT);
         BuildUI(cam, dir, previewCam, previewPivot, previewApplier, previewRT);
@@ -348,6 +356,11 @@ public static class BuildGrandMap
         mPeterFlatCap = MakeToon("PeterFlatCap", Palette.Hex("#363B44"), outline: true, 0.032f, rimColor: Palette.Hex("#A5B1C2"), rimIntensity: 0.4f);
         mPeterTank = MakeToon("PeterTank", Palette.Hex("#A8B0BC"), outline: true, 0.032f, rimIntensity: 0.45f);
         mPeterJorts = MakeToon("PeterJorts", Palette.Hex("#28466E"), outline: true, 0.032f, rimIntensity: 0.35f);
+        mSellerShirt = MakeToon("SellerShirt", Palette.Hex("#DCE8F4"), outline: true, 0.03f, rimIntensity: 0.42f);
+        mSellerSkin = MakeToon("SellerSkin", Palette.Hex("#A86E4B"), outline: true, 0.03f, rimIntensity: 0.32f);
+        mSellerLanyard = MakeToon("SellerLanyard", Palette.Hex("#2FB84A"), outline: true, 0.022f, emission: Palette.Hex("#2FB84A") * 0.25f);
+        mSellerTote = MakeToon("SellerTote", Palette.Hex("#CBB597"), outline: true, 0.028f, rimIntensity: 0.32f);
+        mSellerRed = MakeToon("SellerPatchRed", Palette.Hex("#D8352A"), outline: false, rimIntensity: 0.2f);
         mShadow = MakeToon("ShadowDark", Palette.Hex("#1E2833"), outline: false);
         mTeal = MakeToon("Teal", Palette.Hex("#1EB0A2"), outline: true, 0.032f, rimColor: Palette.Hex("#86FFF2"));
         mTealGlow = MakeToon("TealGlow", Palette.Hex("#3BF0DC"), outline: true, 0.03f, emission: Palette.Hex("#3BF0DC") * 0.55f);
