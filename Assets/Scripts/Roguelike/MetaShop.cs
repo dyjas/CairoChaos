@@ -62,6 +62,14 @@ namespace LostPassenger.Roguelike
             _ => "PYRAMID DRIP"
         };
 
+        public static string GetSkinDesc(PeterSkinId skin) => skin switch
+        {
+            PeterSkinId.PyramidDrip => "Black VANS cap, tie-dye shirt, cig & pocket water",
+            PeterSkinId.KeffiyehLegend => "White desert headwrap, wholesome grin, zero cigs",
+            PeterSkinId.CairoTank => "Flat cap, grey tank top, dark jorts & pure aura",
+            _ => ""
+        };
+
         public static bool IsSkinUnlocked(PeterSkinId skin)
         {
             if (skin == PeterSkinId.PyramidDrip) return true;

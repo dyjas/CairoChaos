@@ -37,6 +37,11 @@ namespace LostPassenger.Roguelike
         public TextMeshProUGUI[] shopButtonLabels = new TextMeshProUGUI[5];
         public Button[] skinButtons = new Button[3];
         public TextMeshProUGUI[] skinButtonLabels = new TextMeshProUGUI[3];
+        public SkinPreviewTurntable skinTurntable;
+        public TextMeshProUGUI previewSkinNameText;
+        public TextMeshProUGUI previewSkinDescText;
+        public Button previewActionButton;
+        public TextMeshProUGUI previewActionLabel;
         public TextMeshProUGUI promptText;
 
         [Header("HUD")]
@@ -78,6 +83,7 @@ namespace LostPassenger.Roguelike
 
         private float displayedXp;
         private float displayedHp = 1f;
+        private PeterSkinId previewedSkin = PeterSkinId.PyramidDrip;
 
         private void Start()
         {
@@ -127,10 +133,22 @@ namespace LostPassenger.Roguelike
                 if (skinButtons[i] != null)
                     skinButtons[i].onClick.AddListener(() =>
                     {
-                        if (MetaShop.TryBuyOrEquipSkin(capturedSkin)) ProceduralAudio.Instance?.PlayStart();
+                        previewedSkin = capturedSkin;
+                        if (skinTurntable != null)
+                        {
+                            skinTurntable.ShowSkin(previewedSkin);
+                            skinTurntable.ResetAngle();
+                        }
                         RefreshShop();
                     });
             }
+            if (previewActionButton != null)
+                previewActionButton.onClick.AddListener(() =>
+                {
+                    if (MetaShop.TryBuyOrEquipSkin(previewedSkin)) ProceduralAudio.Instance?.PlayStart();
+                    RefreshShop();
+                });
+            previewedSkin = MetaShop.EquippedSkin;
             RefreshShop();
             if (pauseButton != null) pauseButton.onClick.AddListener(() => director?.TogglePause());
             if (resumeButton != null) resumeButton.onClick.AddListener(() => director?.TogglePause());
@@ -160,6 +178,15 @@ namespace LostPassenger.Roguelike
 
         private void ShowShop(bool open)
         {
+            if (open)
+            {
+                previewedSkin = MetaShop.EquippedSkin;
+                if (skinTurntable != null)
+                {
+                    skinTurntable.ShowSkin(previewedSkin);
+                    skinTurntable.ResetAngle();
+                }
+            }
             if (shopPanel != null) shopPanel.SetActive(open);
             RefreshShop();
         }
@@ -184,12 +211,32 @@ namespace LostPassenger.Roguelike
                 if (skinButtonLabels[i] == null) continue;
                 var s = skins[i];
                 string n = MetaShop.GetSkinName(s);
-                if (MetaShop.EquippedSkin == s)
-                    skinButtonLabels[i].text = $"{n}  [ON]";
-                else if (MetaShop.IsSkinUnlocked(s))
-                    skinButtonLabels[i].text = $"{n}  [EQUIP]";
-                else
-                    skinButtonLabels[i].text = $"{n}  [{MetaShop.GetSkinCost(s)}Z]";
+                string tag = s == MetaShop.EquippedSkin ? " *" : (MetaShop.IsSkinUnlocked(s) ? "" : $" {MetaShop.GetSkinCost(s)}Z");
+                skinButtonLabels[i].text = $"{n}{tag}";
+                if (skinButtons[i] != null)
+                {
+                    var img = skinButtons[i].GetComponent<Image>();
+                    if (img != null) img.color = s == previewedSkin ? Palette.AccentGold : Palette.WallPanel;
+                }
+                skinButtonLabels[i].color = s == previewedSkin ? Palette.ShadowDark : Palette.LightText;
+            }
+            if (skinTurntable != null) skinTurntable.ShowSkin(previewedSkin);
+            if (previewSkinNameText != null)
+                previewSkinNameText.text = MetaShop.GetSkinName(previewedSkin);
+            if (previewSkinDescText != null)
+                previewSkinDescText.text = MetaShop.GetSkinDesc(previewedSkin);
+            if (previewActionLabel != null)
+            {
+                bool isEq = MetaShop.EquippedSkin == previewedSkin;
+                bool isOwn = MetaShop.IsSkinUnlocked(previewedSkin);
+                int cost = MetaShop.GetSkinCost(previewedSkin);
+                previewActionLabel.text = isEq ? "EQUIPPED" : (isOwn ? "EQUIP OUTFIT" : $"BUY FOR {cost}Z");
+                if (previewActionButton != null)
+                {
+                    var aImg = previewActionButton.GetComponent<Image>();
+                    if (aImg != null)
+                        aImg.color = isEq ? Palette.WallPanel : (isOwn || MetaShop.Bank >= cost ? Palette.PropTeal : Palette.HazardRed);
+                }
             }
         }
 

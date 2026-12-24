@@ -95,7 +95,8 @@ public static class BuildGrandMap
         dir.bottleMat = mTealGlow;
         dir.tealMat = mTeal;
 
-        BuildUI(cam, dir);
+        var previewStage = BuildSkinPreviewStage(peterRoot, out Camera previewCam, out Transform previewPivot, out PeterSkinApplier previewApplier, out RenderTexture previewRT);
+        BuildUI(cam, dir, previewCam, previewPivot, previewApplier, previewRT);
 
         var es = new GameObject("EventSystem");
         es.AddComponent<EventSystem>();
@@ -1036,7 +1037,87 @@ public static class BuildGrandMap
         return sl;
     }
 
-    private static void BuildUI(Camera cam, ArenaDirector dir)
+    private static GameObject BuildSkinPreviewStage(
+        GameObject peterRoot,
+        out Camera previewCam,
+        out Transform previewPivot,
+        out PeterSkinApplier previewApplier,
+        out RenderTexture previewRT)
+    {
+        const string rtPath = "Assets/Data/PeterPreviewRT.renderTexture";
+        previewRT = AssetDatabase.LoadAssetAtPath<RenderTexture>(rtPath);
+        if (previewRT == null)
+        {
+            previewRT = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32);
+            previewRT.antiAliasing = 2;
+            previewRT.name = "PeterPreviewRT";
+            AssetDatabase.CreateAsset(previewRT, rtPath);
+        }
+
+        var stage = new GameObject("SkinPreviewStage");
+        stage.transform.position = new Vector3(0f, -120f, 0f);
+
+        // Sleek circular podium disc under preview Peter
+        Cyl("TurntableBase", stage.transform, new Vector3(0f, -0.09f, 0f), new Vector3(1.55f, 0.08f, 1.55f), mTrim);
+        Cyl("TurntableRing", stage.transform, new Vector3(0f, -0.04f, 0f), new Vector3(1.38f, 0.025f, 1.38f), mTealGlow);
+
+        // Clone PeterRubclub so every single skin reference remaps automatically!
+        var pivotGo = new GameObject("PreviewPivot");
+        pivotGo.transform.SetParent(stage.transform, false);
+        previewPivot = pivotGo.transform;
+
+        var clone = Object.Instantiate(peterRoot, previewPivot, false);
+        clone.name = "PeterPreviewClone";
+        clone.transform.localPosition = Vector3.zero;
+        clone.transform.localRotation = Quaternion.identity;
+
+        // Strip gameplay scripts/colliders/weapon rings so it's a pure visual mannequin
+        Object.DestroyImmediate(clone.GetComponent<ArenaPlayer>());
+        Object.DestroyImmediate(clone.GetComponent<OrbitingBagWeapon>());
+        Object.DestroyImmediate(clone.GetComponent<CigarAuraWeapon>());
+        Object.DestroyImmediate(clone.GetComponent<PerfumePulseWeapon>());
+        Object.DestroyImmediate(clone.GetComponent<AutoThrowWeapon>());
+        Object.DestroyImmediate(clone.GetComponent<LightningStrikeWeapon>());
+        var col = clone.GetComponent<Collider>(); if (col != null) Object.DestroyImmediate(col);
+        var rb = clone.GetComponent<Rigidbody>(); if (rb != null) Object.DestroyImmediate(rb);
+        var cRing = clone.transform.Find("CigarRingVisual"); if (cRing != null) Object.DestroyImmediate(cRing.gameObject);
+        var pRing = clone.transform.Find("PerfumePulseVisual"); if (pRing != null) Object.DestroyImmediate(pRing.gameObject);
+
+        previewApplier = clone.GetComponent<PeterSkinApplier>();
+        if (previewApplier != null)
+        {
+            previewApplier.ignoreGlobalSkinEvents = true;
+            previewApplier.Apply(PeterSkinId.PyramidDrip);
+        }
+
+        // Studio backdrop camera framing full-body Peter cleanly
+        var camGo = new GameObject("SkinPreviewCamera");
+        camGo.transform.SetParent(stage.transform, false);
+        camGo.transform.localPosition = new Vector3(0f, 1.18f, -4.35f);
+        camGo.transform.LookAt(stage.transform.position + new Vector3(0f, 0.85f, 0f));
+        previewCam = camGo.AddComponent<Camera>();
+        previewCam.clearFlags = CameraClearFlags.SolidColor;
+        previewCam.backgroundColor = Palette.Hex("#1A2433");
+        previewCam.fieldOfView = 38f;
+        previewCam.nearClipPlane = 0.2f;
+        previewCam.farClipPlane = 20f;
+        previewCam.targetTexture = previewRT;
+        previewCam.enabled = false; // Enabled only while shop is open!
+
+        // Gentle studio fill light directly in front of the turntable
+        var fillGo = new GameObject("PreviewFillLight");
+        fillGo.transform.SetParent(stage.transform, false);
+        fillGo.transform.localPosition = new Vector3(1.2f, 2.0f, -2.5f);
+        var fill = fillGo.AddComponent<Light>();
+        fill.type = LightType.Point;
+        fill.range = 10f;
+        fill.intensity = 1.6f;
+        fill.color = Palette.Hex("#FFF3D6");
+
+        return stage;
+    }
+
+    private static void BuildUI(Camera cam, ArenaDirector dir, Camera previewCam, Transform previewPivot, PeterSkinApplier previewApplier, RenderTexture previewRT)
     {
         var cGO = new GameObject("ArenaCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         var c = cGO.GetComponent<Canvas>();
@@ -1078,27 +1159,58 @@ public static class BuildGrandMap
         ui.promptText = Txt("Prompt", pBg, "CLAIM 6 SHRINES  •  SMASH URNS  •  HIT BOOST PADS  •  BONK BOSSES", 19f, Palette.LightText, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
         // --- META SHOP ---
-        var shop = Panel("MetaShopPanel", safe.transform, Palette.WithAlpha(Palette.ShadowDark, 0.72f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var shop = Panel("MetaShopPanel", safe.transform, Palette.WithAlpha(Palette.ShadowDark, 0.78f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         ui.shopPanel = shop.gameObject;
-        var shopCard = Panel("ShopCard", shop, Palette.PanelDark, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-460f, -270f), new Vector2(460f, 270f));
-        Panel("ShopAccent", shopCard, Palette.AccentGold, new Vector2(0f, 0.96f), Vector2.one, Vector2.zero, Vector2.zero, false);
-        Txt("ShopTitle", shopCard, "SPEND YOUR 2 ZILLA", 38f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.05f, 0.83f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero);
-        ui.bankText = Txt("BankTxt", shopCard, "2 ZILLA BANK: 0", 24f, Palette.PropTealLight, TextAlignmentOptions.Center, new Vector2(0.05f, 0.73f), new Vector2(0.95f, 0.83f), Vector2.zero, Vector2.zero);
-        Txt("UpgradesHdr", shopCard, "UPGRADES", 20f, Palette.LightText, TextAlignmentOptions.Center, new Vector2(0.04f, 0.65f), new Vector2(0.52f, 0.73f), Vector2.zero, Vector2.zero);
+        var shopCard = Panel("ShopCard", shop, Palette.PanelDark, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-540f, -330f), new Vector2(540f, 330f));
+        Panel("ShopAccent", shopCard, Palette.AccentGold, new Vector2(0f, 0.965f), Vector2.one, Vector2.zero, Vector2.zero, false);
+        Txt("ShopTitle", shopCard, "SPEND YOUR 2 ZILLA", 36f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.05f, 0.855f), new Vector2(0.95f, 0.955f), Vector2.zero, Vector2.zero);
+        ui.bankText = Txt("BankTxt", shopCard, "2 ZILLA BANK: 0", 22f, Palette.PropTealLight, TextAlignmentOptions.Center, new Vector2(0.05f, 0.775f), new Vector2(0.95f, 0.855f), Vector2.zero, Vector2.zero);
+
+        // Left column: 5 stat upgrades
+        Txt("UpgradesHdr", shopCard, "STAT UPGRADES", 20f, Palette.LightText, TextAlignmentOptions.Center, new Vector2(0.04f, 0.69f), new Vector2(0.46f, 0.76f), Vector2.zero, Vector2.zero);
         for (int i = 0; i < 5; i++)
         {
-            var sb = Btn($"ShopBtn_{i}", shopCard, "...", Palette.WallPanel, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-205f, 52f - i * 58f), new Vector2(410f, 50f), 20f);
+            var sb = Btn($"ShopBtn_{i}", shopCard, "...", Palette.WallPanel, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-270f, 70f - i * 62f), new Vector2(430f, 52f), 20f);
             ui.shopBuyButtons[i] = sb;
             ui.shopButtonLabels[i] = sb.GetComponentInChildren<TextMeshProUGUI>();
         }
-        Txt("OutfitsHdr", shopCard, "PETER OUTFITS", 20f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.54f, 0.65f), new Vector2(0.96f, 0.73f), Vector2.zero, Vector2.zero);
+
+        // Right column: Interactive 360-degree Peter Outfit Viewer! (Exact 1:1 square matching 512x512 RenderTexture!)
+        Txt("OutfitsHdr", shopCard, "360° OUTFIT PREVIEW", 20f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.50f, 0.705f), new Vector2(0.96f, 0.77f), Vector2.zero, Vector2.zero);
+        var previewFrame = Panel("PreviewFrame", shopCard, Palette.AccentGold, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(148f, -68f), new Vector2(352f, 136f), false);
+        var rawGo = new GameObject("PreviewRawImage", typeof(RectTransform), typeof(RawImage));
+        rawGo.transform.SetParent(previewFrame, false);
+        var rawRT = rawGo.GetComponent<RectTransform>();
+        rawRT.anchorMin = Vector2.zero; rawRT.anchorMax = Vector2.one;
+        rawRT.offsetMin = new Vector2(4f, 4f); rawRT.offsetMax = new Vector2(-4f, -4f);
+        var rawImg = rawGo.GetComponent<RawImage>();
+        rawImg.texture = previewRT;
+        rawImg.raycastTarget = true;
+        var turntable = rawGo.AddComponent<SkinPreviewTurntable>();
+        turntable.modelPivot = previewPivot;
+        turntable.previewApplier = previewApplier;
+        turntable.previewCamera = previewCam;
+        ui.skinTurntable = turntable;
+
+        var hintBg = Panel("SpinHintBg", previewFrame, Palette.WithAlpha(Palette.ShadowDark, 0.72f), new Vector2(0f, 0f), new Vector2(1f, 0.16f), new Vector2(4f, 4f), new Vector2(-4f, 0f), false);
+        Txt("SpinHintTxt", hintBg, "DRAG TO SPIN 360°", 14f, Palette.AccentGold, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        ui.previewSkinNameText = Txt("PreviewSkinName", shopCard, "PYRAMID DRIP", 22f, Palette.AccentGold, TextAlignmentOptions.Center, new Vector2(0.50f, 0.32f), new Vector2(0.96f, 0.39f), Vector2.zero, Vector2.zero);
+        ui.previewSkinDescText = Txt("PreviewSkinDesc", shopCard, "Black VANS cap, tie-dye shirt, cig & pocket water", 15f, Palette.LightText, TextAlignmentOptions.Center, new Vector2(0.49f, 0.255f), new Vector2(0.97f, 0.325f), Vector2.zero, Vector2.zero);
+
+        // 3 compact preview selector pills
         for (int i = 0; i < 3; i++)
         {
-            var skb = Btn($"SkinBtn_{i}", shopCard, "...", Palette.PropTeal, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(230f, 52f - i * 74f), new Vector2(360f, 58f), 20f);
+            var skb = Btn($"SkinBtn_{i}", shopCard, "...", Palette.WallPanel, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(88f + i * 162f, -184f), new Vector2(154f, 44f), 15f);
             ui.skinButtons[i] = skb;
             ui.skinButtonLabels[i] = skb.GetComponentInChildren<TextMeshProUGUI>();
         }
-        ui.closeShopButton = Btn("CloseShopBtn", shopCard, "BACK", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -238f), new Vector2(240f, 48f), 22f);
+
+        // Action button (EQUIPPED / EQUIP OUTFIT / BUY FOR 150Z)
+        ui.previewActionButton = Btn("PreviewActionBtn", shopCard, "EQUIPPED", Palette.PropTeal, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(250f, -242f), new Vector2(360f, 48f), 20f);
+        ui.previewActionLabel = ui.previewActionButton.GetComponentInChildren<TextMeshProUGUI>();
+
+        ui.closeShopButton = Btn("CloseShopBtn", shopCard, "BACK", Palette.PeterShirt, Palette.LightText, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-270f, -252f), new Vector2(240f, 46f), 22f);
         shop.gameObject.SetActive(false);
 
         // --- HUD ---

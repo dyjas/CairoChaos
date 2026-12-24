@@ -30,15 +30,22 @@ namespace LostPassenger.Roguelike
         public Material acidDenimMat;
         public Material darkJortsMat;
 
+        [Header("Behavior")]
+        public bool ignoreGlobalSkinEvents;
+
         private void OnEnable()
         {
-            MetaShop.SkinChanged += Apply;
-            Apply(MetaShop.EquippedSkin);
+            if (!ignoreGlobalSkinEvents)
+            {
+                MetaShop.SkinChanged += Apply;
+                Apply(MetaShop.EquippedSkin);
+            }
         }
 
         private void OnDisable()
         {
-            MetaShop.SkinChanged -= Apply;
+            if (!ignoreGlobalSkinEvents)
+                MetaShop.SkinChanged -= Apply;
         }
 
         public void Apply(PeterSkinId skin)
