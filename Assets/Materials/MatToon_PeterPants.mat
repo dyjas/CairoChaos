@@ -22,7 +22,11 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _OutlineWidth: 0.035
@@ -30,7 +34,7 @@ Material:
     - _RimPower: 2.8
     - _UseOutline: 1
     m_Colors:
-    - _BaseColor: {r: 0.18039216, g: 0.41960785, b: 0.6901961, a: 1}
+    - _BaseColor: {r: 0.41960785, g: 0.58431375, b: 0.72156864, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _OutlineColor: {r: 0.101960786, g: 0.12156863, b: 0.16862746, a: 1}
     - _RimColor: {r: 1, g: 0.9490196, b: 0.74509805, a: 1}

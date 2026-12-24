@@ -3,6 +3,7 @@ Shader "LostPassenger/ComicToon"
     Properties
     {
         _BaseColor ("Base Color", Color) = (1,1,1,1)
+        _MainTex ("Main Texture", 2D) = "white" {}
         _ShadowTint ("Shadow Tint", Color) = (0.28, 0.25, 0.42, 1)
         _RimColor ("Rim Color", Color) = (1, 0.92, 0.65, 1)
         _RimPower ("Rim Power", Range(0.5, 8)) = 3.2
@@ -35,8 +36,12 @@ Shader "LostPassenger/ComicToon"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                float4 _MainTex_ST;
                 half4 _ShadowTint;
                 half4 _RimColor;
                 half _RimPower;
@@ -51,6 +56,7 @@ Shader "LostPassenger/ComicToon"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
             };
 
             struct Varyings
@@ -59,6 +65,7 @@ Shader "LostPassenger/ComicToon"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 float fogCoord : TEXCOORD2;
+                float2 uv : TEXCOORD3;
             };
 
             Varyings vert(Attributes v)
@@ -70,6 +77,7 @@ Shader "LostPassenger/ComicToon"
                 o.positionWS = posInputs.positionWS;
                 o.normalWS = normInputs.normalWS;
                 o.fogCoord = ComputeFogFactor(posInputs.positionCS.z);
+                o.uv = TRANSFORM_TEX(v.uv, _MainTex);
                 return o;
             }
 
@@ -88,7 +96,8 @@ Shader "LostPassenger/ComicToon"
                 else if (NdotL > 0.06) band = 0.78;
                 else band = 0.42;
 
-                half3 litColor = _BaseColor.rgb * lerp(_ShadowTint.rgb, mainLight.color, band);
+                half3 texColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
+                half3 litColor = (_BaseColor.rgb * texColor) * lerp(_ShadowTint.rgb, mainLight.color, band);
 
                 // Warm specular pop on bright surfaces
                 float3 H = normalize(mainLight.direction + V);
@@ -126,6 +135,7 @@ Shader "LostPassenger/ComicToon"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                float4 _MainTex_ST;
                 half4 _ShadowTint;
                 half4 _RimColor;
                 half _RimPower;

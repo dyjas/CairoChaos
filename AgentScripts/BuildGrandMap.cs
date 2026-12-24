@@ -16,11 +16,13 @@ public static class BuildGrandMap
 {
     private const string ScenePath = "Assets/Scenes/LostPassenger_Arena.unity";
     private const string MatFolder = "Assets/Materials";
+    private const string TexFolder = "Assets/Textures";
     private const string SolidSpritePath = "Assets/Data/SolidUI.png";
 
     private static Material mSandFloor, mSandChecker, mPlazaTile, mAirportFloor, mAirportLane, mWall, mTrim;
     private static Material mPyramid, mPalmTrunk, mPalmLeaf, mRugRed, mOasisWater, mUrn;
     private static Material mShirt, mShade, mSkin, mHair, mPants, mPack, mShoe, mShadow;
+    private static Material mPeterTieDye, mPeterTee, mPeterDenim, mPeterCap, mPeterCapPatch, mPeterHair, mPeterBeard, mPeterBag, mPeterBagTrim, mPeterLens, mPeterFilter, mPeterEmber, mPeterBottleCap;
     private static Material mTeal, mTealGlow, mGold, mOrange, mRed, mLight, mBlue, mPlum, mWhite, mPupil, mBoss;
     private static Material mPlaneWhite, mPlaneBlue;
     private static Sprite solidSprite;
@@ -129,12 +131,177 @@ public static class BuildGrandMap
         mat.SetColor("_OutlineColor", Palette.Hex("#1A1F2B"));
         mat.SetFloat("_OutlineWidth", outlineWidth);
         mat.SetFloat("_UseOutline", outline ? 1f : 0f);
+        mat.SetTexture("_MainTex", Texture2D.whiteTexture);
         EditorUtility.SetDirty(mat);
         return mat;
     }
 
+    private static Material MakeTexturedToon(string name, Texture2D tex, float outlineWidth = 0.032f, float rimIntensity = 0.45f)
+    {
+        var mat = MakeToon(name, Color.white, outline: true, outlineWidth: outlineWidth, rimIntensity: rimIntensity);
+        mat.SetTexture("_MainTex", tex);
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    private static Texture2D SavePngTexture(string name, Texture2D tex, bool point = false)
+    {
+        if (!AssetDatabase.IsValidFolder(TexFolder))
+            AssetDatabase.CreateFolder("Assets", "Textures");
+        string path = $"{TexFolder}/{name}.png";
+        System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (imp != null)
+        {
+            imp.filterMode = point ? FilterMode.Point : FilterMode.Bilinear;
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.mipmapEnabled = true;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
+    private static Texture2D BuildPeterTieDyeTexture()
+    {
+        const int sz = 128;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        Color cream = Palette.Hex("#EAE7CE");
+        Color lime = Palette.Hex("#CADF6F");
+        Color purple = Palette.Hex("#6C4476");
+        Color deep = Palette.Hex("#202229");
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float u = x / (float)sz;
+                float v = y / (float)sz;
+                float w1 = Mathf.PerlinNoise(u * 4.5f + 1.3f, v * 4.5f + 0.7f);
+                float w2 = Mathf.PerlinNoise(u * 8.5f + 5.1f, v * 8.5f + 3.4f);
+                float w3 = Mathf.PerlinNoise(u * 14f + 9.2f, v * 14f + 7.8f);
+                float blotch = w1 * 0.55f + w2 * 0.30f + w3 * 0.15f;
+                Color c;
+                if (blotch < 0.36f) c = deep;
+                else if (blotch < 0.52f) c = purple;
+                else if (blotch < 0.67f) c = lime;
+                else c = cream;
+                // Secondary sharp purple tie-dye streaks
+                if (w2 > 0.66f && w1 > 0.42f && w1 < 0.64f) c = purple;
+                if (w3 > 0.78f && blotch > 0.48f) c = deep;
+                tex.SetPixel(x, y, c);
+            }
+        }
+        tex.Apply();
+        return SavePngTexture("Tex_PeterTieDye", tex);
+    }
+
+    private static Texture2D BuildPeterTeeTexture()
+    {
+        const int sz = 128;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        Color bg = Palette.Hex("#1A1C22");
+        Color ink = Palette.Hex("#EDEBE2");
+        Color orange = Palette.Hex("#EE8D2E");
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                Color c = bg;
+                bool inChest = x >= 22 && x <= 106 && y >= 28 && y <= 102;
+                if (inChest)
+                {
+                    // Stylized stacked white graphic lettering blocks
+                    int row = (y - 28) / 15;
+                    int ry = (y - 28) % 15;
+                    int col = (x - 22) / 12;
+                    int rx = (x - 22) % 12;
+                    float h = Mathf.PerlinNoise(x * 0.18f + row * 2.1f, y * 0.18f + col * 1.7f);
+                    bool stroke = (ry == 2 || ry == 11 || rx == 2 || rx == 8) && h > 0.32f;
+                    bool hollow = (ry > 3 && ry < 10 && rx > 3 && rx < 7 && ((row + col) % 2 == 0));
+                    if (stroke && !hollow) c = ink;
+                }
+                // Iconic diagonal orange slash across the graphic tee
+                float diag = y - (x * 0.34f + 46f);
+                if (Mathf.Abs(diag) < 3.4f && x > 18 && x < 110)
+                    c = orange;
+                tex.SetPixel(x, y, c);
+            }
+        }
+        tex.Apply();
+        return SavePngTexture("Tex_PeterTee", tex);
+    }
+
+    private static Texture2D BuildPeterDenimTexture()
+    {
+        const int sz = 128;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        Color baseBlue = Palette.Hex("#6B95B8");
+        Color lightWash = Palette.Hex("#9CC0DC");
+        Color darkWash = Palette.Hex("#496D8D");
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float u = x / (float)sz;
+                float v = y / (float)sz;
+                float wash = Mathf.PerlinNoise(u * 5f + 2.1f, v * 2.5f + 0.5f);
+                float grain = Mathf.PerlinNoise(u * 28f, v * 6f);
+                Color c = Color.Lerp(darkWash, lightWash, wash * 0.72f + grain * 0.28f);
+                c = Color.Lerp(c, baseBlue, 0.35f);
+                tex.SetPixel(x, y, c);
+            }
+        }
+        tex.Apply();
+        return SavePngTexture("Tex_PeterDenim", tex);
+    }
+
+    private static Texture2D BuildPeterCapPatchTexture()
+    {
+        const int w = 128, h = 64;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        Color white = Palette.Hex("#F5F5F0");
+        Color black = Palette.Hex("#16181D");
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                tex.SetPixel(x, y, white);
+
+        // Bold crisp "VANS" glyph bars inside white rectangle patch!
+        System.Action<int, int, int, int> rect = (x0, y0, x1, y1) =>
+        {
+            for (int y = Mathf.Max(0, y0); y <= Mathf.Min(h - 1, y1); y++)
+                for (int x = Mathf.Max(0, x0); x <= Mathf.Min(w - 1, x1); x++)
+                    tex.SetPixel(x, y, black);
+        };
+        // Outer subtle frame
+        rect(0, 0, w - 1, 3); rect(0, h - 4, w - 1, h - 1);
+        rect(0, 0, 3, h - 1); rect(w - 4, 0, w - 1, h - 1);
+        // V
+        for (int i = 0; i < 34; i++)
+        {
+            rect(14 + i / 3, 48 - i, 20 + i / 3, 50 - i);
+            rect(36 - i / 3, 48 - i, 42 - i / 3, 50 - i);
+        }
+        // Top bar extending over ANS (classic Vans feel)
+        rect(38, 44, 114, 50);
+        // A
+        rect(42, 14, 48, 40); rect(54, 14, 60, 40); rect(44, 34, 58, 40); rect(44, 22, 58, 27);
+        // N
+        rect(66, 14, 72, 40); rect(82, 14, 88, 40);
+        for (int i = 0; i < 26; i++) rect(70 + i / 2, 39 - i, 74 + i / 2, 41 - i);
+        // S
+        rect(94, 35, 114, 40); rect(94, 25, 100, 39); rect(94, 24, 114, 29); rect(108, 14, 114, 28); rect(94, 14, 114, 19);
+
+        tex.Apply();
+        var saved = SavePngTexture("Tex_PeterCapPatch", tex, point: false);
+        var imp = AssetImporter.GetAtPath($"{TexFolder}/Tex_PeterCapPatch.png") as TextureImporter;
+        if (imp != null) { imp.wrapMode = TextureWrapMode.Clamp; imp.SaveAndReimport(); }
+        return saved;
+    }
+
     private static void CreateToonMaterials()
     {
+        AssetDatabase.ImportAsset("Assets/Shaders/LostPassengerToon.shader", ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
         mSandFloor = MakeToon("SandFloor", Palette.Hex("#EDD096"), outline: false);
         mSandChecker = MakeToon("SandChecker", Palette.Hex("#D8B886"), outline: false);
         mPlazaTile = MakeToon("PlazaTile", Palette.Hex("#DBB778"), outline: false);
@@ -153,11 +320,25 @@ public static class BuildGrandMap
 
         mShirt = MakeToon("PeterShirt", Palette.Hex("#FF4E3A"), outline: true, 0.04f, rimIntensity: 0.65f);
         mShade = MakeToon("PeterShade", Palette.Hex("#C73124"), outline: true, 0.02f);
-        mSkin = MakeToon("PeterSkin", Palette.Hex("#FFD1A9"), outline: true, 0.035f);
-        mHair = MakeToon("PeterHair", Palette.Hex("#5B3924"), outline: true, 0.03f);
-        mPants = MakeToon("PeterPants", Palette.Hex("#2E6BB0"), outline: true, 0.035f);
-        mPack = MakeToon("PeterPack", Palette.Hex("#F2A83B"), outline: true, 0.035f);
-        mShoe = MakeToon("PeterShoe", Palette.Hex("#F9F6EE"), outline: true, 0.03f);
+        mSkin = MakeToon("PeterSkin", Palette.Hex("#F0C5AD"), outline: true, 0.032f);
+        mHair = MakeToon("PeterHair", Palette.Hex("#3E281C"), outline: true, 0.03f);
+        mPants = MakeToon("PeterPants", Palette.Hex("#6B95B8"), outline: true, 0.035f);
+        mPack = MakeToon("PeterPack", Palette.Hex("#5B616A"), outline: true, 0.035f);
+        mShoe = MakeToon("PeterShoe", Palette.Hex("#2C313A"), outline: true, 0.03f);
+
+        mPeterTieDye = MakeTexturedToon("PeterTieDye", BuildPeterTieDyeTexture(), outlineWidth: 0.035f, rimIntensity: 0.55f);
+        mPeterTee = MakeTexturedToon("PeterTee", BuildPeterTeeTexture(), outlineWidth: 0.032f, rimIntensity: 0.45f);
+        mPeterDenim = MakeTexturedToon("PeterDenim", BuildPeterDenimTexture(), outlineWidth: 0.032f, rimIntensity: 0.38f);
+        mPeterCap = MakeToon("PeterCap", Palette.Hex("#1B1E25"), outline: true, 0.032f, rimColor: Palette.Hex("#8FA4C2"), rimIntensity: 0.45f);
+        mPeterCapPatch = MakeTexturedToon("PeterCapPatch", BuildPeterCapPatchTexture(), outlineWidth: 0.008f, rimIntensity: 0.1f);
+        mPeterHair = MakeToon("PeterHairWavy", Palette.Hex("#3D271C"), outline: true, 0.032f, rimIntensity: 0.3f);
+        mPeterBeard = MakeToon("PeterBeard", Palette.Hex("#A55C2D"), outline: true, 0.026f, rimIntensity: 0.3f);
+        mPeterBag = MakeToon("PeterBag", Palette.Hex("#5D636D"), outline: true, 0.03f, rimIntensity: 0.4f);
+        mPeterBagTrim = MakeToon("PeterBagTrim", Palette.Hex("#1F2229"), outline: true, 0.02f, rimIntensity: 0.2f);
+        mPeterLens = MakeToon("PeterLens", Palette.Hex("#364559"), outline: false, rimIntensity: 0.6f, rimColor: Palette.Hex("#D8ECFF"));
+        mPeterFilter = MakeToon("PeterCigFilter", Palette.Hex("#DF9446"), outline: true, 0.015f, rimIntensity: 0.15f);
+        mPeterEmber = MakeToon("PeterCigEmber", Palette.Hex("#FF4A1A"), outline: false, emission: Palette.Hex("#FF5500") * 1.4f);
+        mPeterBottleCap = MakeToon("PeterBottleCap", Palette.Hex("#1D8FE1"), outline: true, 0.02f, rimIntensity: 0.35f);
         mShadow = MakeToon("ShadowDark", Palette.Hex("#1E2833"), outline: false);
         mTeal = MakeToon("Teal", Palette.Hex("#1EB0A2"), outline: true, 0.032f, rimColor: Palette.Hex("#86FFF2"));
         mTealGlow = MakeToon("TealGlow", Palette.Hex("#3BF0DC"), outline: true, 0.03f, emission: Palette.Hex("#3BF0DC") * 0.55f);
@@ -557,37 +738,117 @@ public static class BuildGrandMap
         torso.transform.SetParent(visual.transform, false);
         torso.transform.localPosition = new Vector3(0f, 0.86f, 0f);
 
-        Sph("Hoodie", torso.transform, new Vector3(0f, 0.14f, 0f), new Vector3(0.70f, 0.78f, 0.54f), mShirt);
-        Box("Pocket", torso.transform, new Vector3(0f, 0.02f, 0.23f), new Vector3(0.36f, 0.2f, 0.08f), mShade);
-        var pack = Box("Backpack", torso.transform, new Vector3(0f, 0.22f, -0.34f), new Vector3(0.56f, 0.62f, 0.28f), mPack);
-        Box("PackPocket", pack.transform, new Vector3(0f, -0.15f, -0.45f), new Vector3(0.7f, 0.45f, 0.35f), mOrange);
+        // Black graphic t-shirt core (clearly visible down the open front!)
+        Box("GraphicTee", torso.transform, new Vector3(0f, 0.16f, 0.04f), new Vector3(0.62f, 0.78f, 0.44f), mPeterTee);
 
+        // Iconic open short-sleeve purple / lime-yellow / black tie-dye overshirt!
+        Box("OvershirtBack", torso.transform, new Vector3(0f, 0.17f, -0.17f), new Vector3(0.76f, 0.80f, 0.16f), mPeterTieDye);
+        Box("OvershirtLeft", torso.transform, new Vector3(-0.275f, 0.17f, 0.05f), new Vector3(0.18f, 0.79f, 0.45f), mPeterTieDye);
+        Box("OvershirtRight", torso.transform, new Vector3(0.275f, 0.17f, 0.05f), new Vector3(0.18f, 0.79f, 0.45f), mPeterTieDye);
+        Box("CollarL", torso.transform, new Vector3(-0.20f, 0.56f, 0.16f), new Vector3(0.16f, 0.11f, 0.18f), mPeterTieDye)
+            .transform.localRotation = Quaternion.Euler(22f, -20f, -14f);
+        Box("CollarR", torso.transform, new Vector3(0.20f, 0.56f, 0.16f), new Vector3(0.16f, 0.11f, 0.18f), mPeterTieDye)
+            .transform.localRotation = Quaternion.Euler(22f, 20f, 14f);
+
+        // Diagonal black crossbody bag strap (front & back!)
+        Box("StrapFront", torso.transform, new Vector3(-0.02f, 0.22f, 0.265f), new Vector3(0.09f, 0.86f, 0.05f), mPeterBagTrim)
+            .transform.localRotation = Quaternion.Euler(0f, 0f, -31f);
+        Box("StrapBack", torso.transform, new Vector3(-0.02f, 0.22f, -0.275f), new Vector3(0.09f, 0.86f, 0.05f), mPeterBagTrim)
+            .transform.localRotation = Quaternion.Euler(0f, 0f, 31f);
+
+        // Grey square crossbody man-bag / pouch at his front-left hip!
+        var pack = Box("Backpack", torso.transform, new Vector3(-0.22f, -0.24f, 0.28f), new Vector3(0.32f, 0.36f, 0.12f), mPeterBag);
+        pack.transform.localRotation = Quaternion.Euler(0f, -16f, 4f);
+        Box("BagFlap", pack.transform, new Vector3(0f, 0.30f, 0.54f), new Vector3(0.92f, 0.10f, 0.12f), mPeterBagTrim);
+        Box("BagPocket", pack.transform, new Vector3(0f, -0.18f, 0.52f), new Vector3(0.84f, 0.38f, 0.14f), mPeterBagTrim);
+
+        // Water bottle peeking out of his jeans pocket (straight from the Pyramid photo!)
+        var bottle = Cyl("PocketBottle", torso.transform, new Vector3(0.36f, -0.26f, 0.16f), new Vector3(0.11f, 0.16f, 0.11f), mPeterLens);
+        bottle.transform.localRotation = Quaternion.Euler(6f, 0f, -12f);
+        Cyl("BottleCap", bottle.transform, new Vector3(0f, 1.05f, 0f), new Vector3(0.62f, 0.32f, 0.62f), mPeterBottleCap);
+
+        // Head with fair skin, wild dark-brown hair poking out, black Vans cap, glasses, ginger goatee, & cigarette!
         var head = new GameObject("HeadPivot");
         head.transform.SetParent(torso.transform, false);
-        head.transform.localPosition = new Vector3(0f, 0.62f, 0.02f);
-        Sph("Head", head.transform, new Vector3(0f, 0.18f, 0f), new Vector3(0.54f, 0.50f, 0.50f), mSkin);
-        Sph("HairCap", head.transform, new Vector3(0f, 0.34f, -0.04f), new Vector3(0.58f, 0.28f, 0.54f), mHair);
-        Sph("HairTuft", head.transform, new Vector3(0.06f, 0.45f, 0.14f), new Vector3(0.24f, 0.16f, 0.26f), mHair)
-            .transform.localRotation = Quaternion.Euler(22f, 15f, -10f);
-        Sph("Nose", head.transform, new Vector3(0f, 0.16f, 0.28f), new Vector3(0.12f, 0.11f, 0.14f), mSkin);
-        Box("GlassL", head.transform, new Vector3(-0.12f, 0.22f, 0.24f), new Vector3(0.15f, 0.11f, 0.05f), mShadow);
-        Box("GlassR", head.transform, new Vector3(0.12f, 0.22f, 0.24f), new Vector3(0.15f, 0.11f, 0.05f), mShadow);
+        head.transform.localPosition = new Vector3(0f, 0.64f, 0.02f);
+        Sph("Head", head.transform, new Vector3(0f, 0.20f, 0f), new Vector3(0.54f, 0.54f, 0.52f), mSkin);
+        Sph("EarL", head.transform, new Vector3(-0.27f, 0.19f, 0f), new Vector3(0.10f, 0.14f, 0.09f), mSkin);
+        Sph("EarR", head.transform, new Vector3(0.27f, 0.19f, 0f), new Vector3(0.10f, 0.14f, 0.09f), mSkin);
+        Sph("Nose", head.transform, new Vector3(0f, 0.18f, 0.275f), new Vector3(0.12f, 0.11f, 0.14f), mSkin);
 
-        var la = new GameObject("LeftArm"); la.transform.SetParent(torso.transform, false); la.transform.localPosition = new Vector3(-0.42f, 0.34f, 0f);
-        Cyl("LSleeve", la.transform, new Vector3(0f, -0.22f, 0f), new Vector3(0.16f, 0.24f, 0.16f), mShirt);
-        Sph("LHand", la.transform, new Vector3(0f, -0.46f, 0f), new Vector3(0.15f, 0.15f, 0.15f), mSkin);
+        // Ginger / auburn goatee beard & softer mustache!
+        Sph("Goatee", head.transform, new Vector3(0f, -0.02f, 0.21f), new Vector3(0.22f, 0.18f, 0.18f), mPeterBeard);
+        Sph("GoateeTip", head.transform, new Vector3(0f, -0.09f, 0.22f), new Vector3(0.14f, 0.11f, 0.14f), mPeterBeard);
+        Sph("Mustache", head.transform, new Vector3(0f, 0.088f, 0.255f), new Vector3(0.22f, 0.068f, 0.085f), mPeterBeard);
 
-        var ra = new GameObject("RightArm"); ra.transform.SetParent(torso.transform, false); ra.transform.localPosition = new Vector3(0.42f, 0.34f, 0f);
-        Cyl("RSleeve", ra.transform, new Vector3(0f, -0.22f, 0f), new Vector3(0.16f, 0.24f, 0.16f), mShirt);
-        Sph("RHand", ra.transform, new Vector3(0f, -0.46f, 0f), new Vector3(0.15f, 0.15f, 0.15f), mSkin);
+        // Eyebrows
+        Box("BrowL", head.transform, new Vector3(-0.12f, 0.295f, 0.235f), new Vector3(0.14f, 0.032f, 0.04f), mPeterHair);
+        Box("BrowR", head.transform, new Vector3(0.12f, 0.295f, 0.235f), new Vector3(0.14f, 0.032f, 0.04f), mPeterHair);
 
+        // Thick black-rimmed rectangular glasses + subtle dark lenses + side arms
+        Box("FrameL", head.transform, new Vector3(-0.125f, 0.22f, 0.255f), new Vector3(0.19f, 0.13f, 0.045f), mPeterBagTrim);
+        Box("FrameR", head.transform, new Vector3(0.125f, 0.22f, 0.255f), new Vector3(0.19f, 0.13f, 0.045f), mPeterBagTrim);
+        Box("LensL", head.transform, new Vector3(-0.125f, 0.22f, 0.270f), new Vector3(0.145f, 0.088f, 0.028f), mPeterLens);
+        Box("LensR", head.transform, new Vector3(0.125f, 0.22f, 0.270f), new Vector3(0.145f, 0.088f, 0.028f), mPeterLens);
+        Box("GlassesBridge", head.transform, new Vector3(0f, 0.24f, 0.265f), new Vector3(0.08f, 0.032f, 0.04f), mPeterBagTrim);
+        Box("TempleL", head.transform, new Vector3(-0.24f, 0.235f, 0.11f), new Vector3(0.03f, 0.032f, 0.30f), mPeterBagTrim);
+        Box("TempleR", head.transform, new Vector3(0.24f, 0.235f, 0.11f), new Vector3(0.03f, 0.032f, 0.30f), mPeterBagTrim);
+
+        // Iconic cigarette sticking out of his mouth!
+        var cig = new GameObject("Cigarette");
+        cig.transform.SetParent(head.transform, false);
+        cig.transform.localPosition = new Vector3(0.04f, 0.055f, 0.27f);
+        cig.transform.localRotation = Quaternion.Euler(108f, 16f, 0f);
+        Cyl("CigFilter", cig.transform, new Vector3(0f, 0.04f, 0f), new Vector3(0.042f, 0.042f, 0.042f), mPeterFilter);
+        Cyl("CigPaper", cig.transform, new Vector3(0f, 0.15f, 0f), new Vector3(0.040f, 0.085f, 0.040f), mWhite);
+        Sph("CigEmber", cig.transform, new Vector3(0f, 0.24f, 0f), new Vector3(0.042f, 0.042f, 0.042f), mPeterEmber);
+
+        // Wild wavy dark-brown hair tufts flaring out left, right, and down the back under the cap!
+        Sph("HairBackTop", head.transform, new Vector3(0f, 0.20f, -0.22f), new Vector3(0.56f, 0.36f, 0.28f), mPeterHair);
+        Sph("HairBackCurlL", head.transform, new Vector3(-0.18f, 0.04f, -0.25f), new Vector3(0.24f, 0.24f, 0.20f), mPeterHair)
+            .transform.localRotation = Quaternion.Euler(18f, -16f, 22f);
+        Sph("HairBackCurlC", head.transform, new Vector3(0f, 0.01f, -0.26f), new Vector3(0.28f, 0.26f, 0.22f), mPeterHair);
+        Sph("HairBackCurlR", head.transform, new Vector3(0.18f, 0.04f, -0.25f), new Vector3(0.24f, 0.24f, 0.20f), mPeterHair)
+            .transform.localRotation = Quaternion.Euler(18f, 16f, -22f);
+        // Messy side flares peeking straight out beneath the cap brim!
+        Sph("HairFlareL1", head.transform, new Vector3(-0.31f, 0.24f, -0.06f), new Vector3(0.22f, 0.13f, 0.18f), mPeterHair)
+            .transform.localRotation = Quaternion.Euler(0f, -10f, 28f);
+        Sph("HairFlareL2", head.transform, new Vector3(-0.30f, 0.13f, -0.12f), new Vector3(0.18f, 0.14f, 0.16f), mPeterHair)
+            .transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+        Sph("HairFlareR1", head.transform, new Vector3(0.31f, 0.24f, -0.06f), new Vector3(0.22f, 0.13f, 0.18f), mPeterHair)
+            .transform.localRotation = Quaternion.Euler(0f, 10f, -28f);
+        Sph("HairFlareR2", head.transform, new Vector3(0.30f, 0.13f, -0.12f), new Vector3(0.18f, 0.14f, 0.16f), mPeterHair)
+            .transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+
+        // Black Vans-style baseball cap with curved brim & crisp white front logo patch!
+        Sph("CapDome", head.transform, new Vector3(0f, 0.34f, -0.02f), new Vector3(0.58f, 0.36f, 0.57f), mPeterCap);
+        Sph("CapBrim", head.transform, new Vector3(0f, 0.30f, 0.26f), new Vector3(0.49f, 0.065f, 0.36f), mPeterCap)
+            .transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
+        Sph("CapButton", head.transform, new Vector3(0f, 0.515f, -0.02f), new Vector3(0.08f, 0.05f, 0.08f), mPeterCap);
+        var patch = Box("VansPatch", head.transform, new Vector3(0f, 0.415f, 0.251f), new Vector3(0.20f, 0.10f, 0.006f), mPeterCapPatch);
+        patch.transform.localRotation = Quaternion.Euler(-24f, 0f, 0f);
+
+        // Arms: short tie-dye overshirt sleeves + pale bare forearms & hands
+        var la = new GameObject("LeftArm"); la.transform.SetParent(torso.transform, false); la.transform.localPosition = new Vector3(-0.46f, 0.40f, 0f);
+        Cyl("LSleeve", la.transform, new Vector3(0f, -0.12f, 0f), new Vector3(0.22f, 0.15f, 0.22f), mPeterTieDye);
+        Cyl("LArm", la.transform, new Vector3(0f, -0.34f, 0f), new Vector3(0.145f, 0.17f, 0.145f), mSkin);
+        Sph("LHand", la.transform, new Vector3(0f, -0.52f, 0f), new Vector3(0.15f, 0.15f, 0.15f), mSkin);
+
+        var ra = new GameObject("RightArm"); ra.transform.SetParent(torso.transform, false); ra.transform.localPosition = new Vector3(0.46f, 0.40f, 0f);
+        Cyl("RSleeve", ra.transform, new Vector3(0f, -0.12f, 0f), new Vector3(0.22f, 0.15f, 0.22f), mPeterTieDye);
+        Cyl("RArm", ra.transform, new Vector3(0f, -0.34f, 0f), new Vector3(0.145f, 0.17f, 0.145f), mSkin);
+        Sph("RHand", ra.transform, new Vector3(0f, -0.52f, 0f), new Vector3(0.15f, 0.15f, 0.15f), mSkin);
+
+        // Light-blue acid-wash denim jeans + dark sneakers with white sole!
         var ll = new GameObject("LeftLeg"); ll.transform.SetParent(visual.transform, false); ll.transform.localPosition = new Vector3(-0.18f, 0.65f, 0f);
-        Cyl("LPant", ll.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.19f, 0.28f, 0.19f), mPants);
-        Box("LShoe", ll.transform, new Vector3(0f, -0.58f, 0.08f), new Vector3(0.2f, 0.14f, 0.34f), mShoe);
+        Cyl("LPant", ll.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.205f, 0.28f, 0.205f), mPeterDenim);
+        Box("LShoe", ll.transform, new Vector3(0f, -0.56f, 0.08f), new Vector3(0.21f, 0.11f, 0.34f), mShoe);
+        Box("LSole", ll.transform, new Vector3(0f, -0.625f, 0.08f), new Vector3(0.22f, 0.04f, 0.35f), mWhite);
 
         var rl = new GameObject("RightLeg"); rl.transform.SetParent(visual.transform, false); rl.transform.localPosition = new Vector3(0.18f, 0.65f, 0f);
-        Cyl("RPant", rl.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.19f, 0.28f, 0.19f), mPants);
-        Box("RShoe", rl.transform, new Vector3(0f, -0.58f, 0.08f), new Vector3(0.2f, 0.14f, 0.34f), mShoe);
+        Cyl("RPant", rl.transform, new Vector3(0f, -0.28f, 0f), new Vector3(0.205f, 0.28f, 0.205f), mPeterDenim);
+        Box("RShoe", rl.transform, new Vector3(0f, -0.56f, 0.08f), new Vector3(0.21f, 0.11f, 0.34f), mShoe);
+        Box("RSole", rl.transform, new Vector3(0f, -0.625f, 0.08f), new Vector3(0.22f, 0.04f, 0.35f), mWhite);
 
         player = root.AddComponent<ArenaPlayer>();
         player.inputActions = inputAsset;
