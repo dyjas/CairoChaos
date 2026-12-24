@@ -29,12 +29,37 @@ namespace LostPassenger.Roguelike
         public static ArenaDirector Instance { get; private set; }
 
         [Header("Arena Bounds")]
-        public float arenaHalfWidth = 22f;
-        public float arenaHalfLength = 22f;
+        public float arenaHalfWidth = 44f;
+        public float arenaHalfLength = 44f;
         public float runDurationSeconds = 115f;
         public float bossSpawnTime = 46f;
         public float camelBossSpawnTime = 78f;
-        public int maxEnemies = 160;
+        public int maxEnemies = 200;
+
+        /// <summary>
+        /// Smooth height sampling for the elevated Pyramid Plateau dais (north end)
+        /// so Peter & enemies run smoothly up/down the sandstone ramp with zero collisions/clipping!
+        /// </summary>
+        public float SampleGroundY(Vector3 pos)
+        {
+            // North Pyramid Plateau dais: z in [24, 44], x in [-26, 26], height 1.6m with ramp from z=18..24
+            if (Mathf.Abs(pos.x) <= 26f && pos.z >= 18f)
+            {
+                float t = Mathf.Clamp01((pos.z - 18f) / 6f);
+                return t * 1.6f;
+            }
+            return 0f;
+        }
+
+        public void SpawnXpShower(Vector3 pos, int count)
+        {
+            for (int i = 0; i < count; i++) SpawnXpCoin(pos, 1);
+        }
+
+        public void SpawnExternalPickup(PickupKind kind, Vector3 pos)
+        {
+            SpawnSpecialDrop(kind, pos);
+        }
 
         [Header("References")]
         public Transform peterTransform;

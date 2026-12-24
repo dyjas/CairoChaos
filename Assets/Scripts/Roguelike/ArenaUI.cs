@@ -276,7 +276,10 @@ namespace LostPassenger.Roguelike
 
                 if (relicsText != null)
                 {
-                    string r = $"DMG x{director.DamageMultiplier:0.0}  CRIT {Mathf.RoundToInt(director.CritChance * 100f)}%  SPD x{director.SpeedMultiplier:0.0}";
+                    int shrinesLeft = 0;
+                    for (int i = 0; i < ShrineBeacon.Active.Count; i++)
+                        if (ShrineBeacon.Active[i] != null && !ShrineBeacon.Active[i].IsClaimed) shrinesLeft++;
+                    string r = $"DMG x{director.DamageMultiplier:0.0}  CRIT {Mathf.RoundToInt(director.CritChance * 100f)}%  SHRINES:{shrinesLeft}";
                     if (director.ParanoiaStacks > 0) r += $"  PARANOIA:{director.ParanoiaStacks}";
                     relicsText.text = r;
                 }

@@ -32,7 +32,7 @@ Material:
     - _SunSize: 0.04
     - _SunSizeConvergence: 5
     m_Colors:
-    - _GroundColor: {r: 0.78431374, g: 0.60784316, b: 0.3294101, a: 1}
+    - _GroundColor: {r: 0.78431374, g: 0.60784316, b: 0.3294093, a: 1}
     - _SkyTint: {r: 0.49411762, g: 0.72156864, b: 0.9098039, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

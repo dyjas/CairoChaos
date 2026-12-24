@@ -40,6 +40,7 @@ namespace LostPassenger.Roguelike
 
         private Vector3 lastMoveDir = Vector3.forward;
         private Vector3 dashDir;
+        private Vector3 boostVel;
         private float dashTimer;
         private float dashCooldownTimer;
         private float gaitPhase;
@@ -116,6 +117,14 @@ namespace LostPassenger.Roguelike
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
         public void TriggerHitSquash() { squashTimer = 0.22f; }
 
+        public void ApplyBoost(Vector3 dir, float strength)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.001f) dir = transform.forward;
+            boostVel = dir.normalized * strength;
+            squashTimer = 0.2f;
+        }
+
         public void TriggerDash()
         {
             var dir = ArenaDirector.Instance;
@@ -169,10 +178,11 @@ namespace LostPassenger.Roguelike
                 }
             }
 
-            Vector3 next = transform.position + vel * dt;
-            next.x = Mathf.Clamp(next.x, -dir.arenaHalfWidth + 1.2f, dir.arenaHalfWidth - 1.2f);
-            next.z = Mathf.Clamp(next.z, -dir.arenaHalfLength + 1.2f, dir.arenaHalfLength - 1.2f);
-            next.y = 0.02f;
+            boostVel = Vector3.Lerp(boostVel, Vector3.zero, Mathf.Clamp01(4.2f * dt));
+            Vector3 next = transform.position + (vel + boostVel) * dt;
+            next.x = Mathf.Clamp(next.x, -dir.arenaHalfWidth + 1.4f, dir.arenaHalfWidth - 1.4f);
+            next.z = Mathf.Clamp(next.z, -dir.arenaHalfLength + 1.4f, dir.arenaHalfLength - 1.4f);
+            next.y = dir.SampleGroundY(next) + 0.02f;
             transform.position = next;
 
             blendedSpeed = Mathf.MoveTowards(blendedSpeed, mag, dt * 7f);

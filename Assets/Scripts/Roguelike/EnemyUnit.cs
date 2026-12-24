@@ -125,10 +125,11 @@ namespace LostPassenger.Roguelike
             knockVel = Vector3.Lerp(knockVel, Vector3.zero, Mathf.Clamp01(10f * dt));
             Vector3 vel = (moveDir * moveSpeed) + (sep * 1.9f) + knockVel;
             Vector3 nextPos = transform.position + vel * dt;
+            float groundY = dir.SampleGroundY(nextPos);
             if (kind == EnemyKind.ParanoidEye)
-                nextPos.y = 1.6f + Mathf.Sin(Time.time * 4f + wobblePhase) * 0.35f;
+                nextPos.y = groundY + 1.6f + Mathf.Sin(Time.time * 4f + wobblePhase) * 0.35f;
             else
-                nextPos.y = Mathf.Abs(Mathf.Sin(Time.time * 8f + wobblePhase)) * 0.10f;
+                nextPos.y = groundY + Mathf.Abs(Mathf.Sin(Time.time * 8f + wobblePhase)) * 0.10f;
 
             // Keep inside the open courtyard bounds
             nextPos.x = Mathf.Clamp(nextPos.x, -dir.arenaHalfWidth + 1f, dir.arenaHalfWidth - 1f);
